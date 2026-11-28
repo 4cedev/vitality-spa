@@ -22,4 +22,6 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
 
     Route::get('employees/{employee}/edit', fn (Employee $employee) => view('employees.edit', ['employee' => $employee]))
         ->name('employees.edit');
+
+    Route::view('service-categories', 'service-categories.index')->name('service-categories.index');
 });

@@ -12,6 +12,7 @@
         ],
         'Records' => [
             ['Services', 'sparkles', 'services.index', false],
+            ['Service Categories', 'tag', 'service-categories.index', true],
             ['Employees', 'users', 'employees.index', true],
         ],
         'Finance' => [
