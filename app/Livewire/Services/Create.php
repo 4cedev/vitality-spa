@@ -2,20 +2,17 @@
 
 namespace App\Livewire\Services;
 
+use App\Livewire\Services\Concerns\ManagesServiceForm;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 class Create extends Component
 {
-    public string $service_name = '';
-    public string $service_category_id = '';
-    public string $duration = '';
-    public string $price = '';
+    use ManagesServiceForm;
 
     // Runs on every request to this component, so Front Desk cannot submit it either.
     public function boot(): void
@@ -29,71 +26,11 @@ class Create extends Component
         return ServiceCategory::query()->orderBy('category_name')->get();
     }
 
-    protected function rules(): array
-    {
-        return [
-            'service_name' => [
-                'required', 'string', 'min:2', 'max:150',
-                "regex:/^[\pL\pN\s&\-\/'’(),.+]+$/u",
-            ],
-            'service_category_id' => ['required', 'integer', 'exists:service_categories,id'],
-            'duration' => ['nullable', 'integer', 'between:1,1440'],
-            'price' => [
-                'bail', 'required',
-                'regex:/^\d{1,8}(\.\d{1,2})?$/',
-                function (string $attribute, mixed $value, \Closure $fail) {
-                    if ((float) $value <= 0) {
-                        $fail('The price must be greater than zero.');
-                    }
-                },
-            ],
-        ];
-    }
-
-    protected function messages(): array
-    {
-        return [
-            'service_name.required' => 'Please enter the service name.',
-            'service_name.min' => 'The service name must be at least 2 characters.',
-            'service_name.max' => 'The service name must not be longer than 150 characters.',
-            'service_name.regex' => 'Use only letters, numbers, spaces and these symbols: & - / \' ( ) , . +',
-            'service_category_id.required' => 'Please choose a category.',
-            'service_category_id.integer' => 'Please choose a valid category.',
-            'service_category_id.exists' => 'Please choose a valid category.',
-            'duration.integer' => 'Duration must be a whole number of minutes, for example 60.',
-            'duration.between' => 'Duration must be between 1 and 1440 minutes.',
-            'price.required' => 'Please enter the price.',
-            'price.regex' => 'Enter a valid price with at most two decimals, for example 850 or 850.50.',
-        ];
-    }
-
     public function save(): void
     {
-        // Clean the input before validating: trim, collapse repeated spaces,
-        // and strip the peso sign, commas and spaces from the price.
-        $this->service_name = trim(preg_replace('/\s+/', ' ', $this->service_name));
-        $this->duration = trim($this->duration);
-        $this->price = str_replace(['₱', ',', ' '], '', trim($this->price));
+        $data = $this->validatedServiceData();
 
-        $this->validate();
-
-        $categoryId = (int) $this->service_category_id;
-        $duration = $this->duration === '' ? null : (int) $this->duration;
-
-        // The same name, category and duration cannot be registered twice.
-        $duplicate = Service::query()
-            ->where('service_category_id', $categoryId)
-            ->whereRaw('LOWER(service_name) = ?', [Str::lower($this->service_name)])
-            ->when(
-                $duration === null,
-                fn ($query) => $query->whereNull('duration'),
-                fn ($query) => $query->where('duration', $duration),
-            )
-            ->exists();
-
-        if ($duplicate) {
-            $this->addError('service_name', 'This service already exists in this category with the same duration.');
-
+        if ($data === null) {
             return;
         }
 
@@ -101,12 +38,7 @@ class Create extends Component
         // instant and collide on the unique index, try again with the next number.
         $service = retry(
             3,
-            fn () => Service::create([
-                'service_category_id' => $categoryId,
-                'service_name' => $this->service_name,
-                'duration' => $duration,
-                'price' => $this->price,
-            ]),
+            fn () => Service::create($data),
             0,
             fn ($e) => $e instanceof UniqueConstraintViolationException,
         );
