@@ -29,6 +29,8 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::get('services/{service}/edit', fn (Service $service) => view('services.edit', ['service' => $service]))
         ->where('service', 'S-[0-9]+')
         ->name('services.edit');
+
+    Route::view('services/create', 'services.create')->name('services.create');
 });
 
 Route::middleware('auth')->group(function () {
