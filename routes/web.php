@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Models\Employee;
+use App\Models\Service;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -24,4 +25,16 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
         ->name('employees.edit');
 
     Route::view('service-categories', 'service-categories.index')->name('service-categories.index');
+
+    Route::get('services/{service}/edit', fn (Service $service) => view('services.edit', ['service' => $service]))
+        ->where('service', 'S-[0-9]+')
+        ->name('services.edit');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::view('services', 'services.index')->name('services.index');
+
+    Route::get('services/{service}', fn (Service $service) => view('services.show', ['service' => $service]))
+        ->where('service', 'S-[0-9]+')
+        ->name('services.show');
 });
