@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ServiceCategory extends Model
 {
@@ -40,5 +41,10 @@ class ServiceCategory extends Model
 
         return self::ID_PREFIX
             .str_pad((string) ($number + 1), self::ID_MIN_DIGITS, '0', STR_PAD_LEFT);
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class, 'service_category_id');
     }
 }
