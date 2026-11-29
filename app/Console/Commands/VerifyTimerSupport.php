@@ -70,9 +70,9 @@ class VerifyTimerSupport extends Command
             $column = $columns->get($name);
 
             if (! $column) {
-                $this->problem("{$name} is missing");
+                $this->fail("{$name} is missing");
             } elseif ((bool) $column['nullable'] !== $nullable) {
-                $this->problem("{$name} should ".($nullable ? 'allow' : 'not allow').' empty values');
+                $this->fail("{$name} should ".($nullable ? 'allow' : 'not allow').' empty values');
             } else {
                 $this->ok($name);
             }
@@ -82,7 +82,7 @@ class VerifyTimerSupport extends Command
             $type = $columns->get($name)['type_name'] ?? '';
 
             if (! in_array($type, ['datetime', 'timestamp'], true)) {
-                $this->problem("{$name} should store a date and time (found '{$type}')");
+                $this->fail("{$name} should store a date and time (found '{$type}')");
             }
         }
 
@@ -96,7 +96,7 @@ class VerifyTimerSupport extends Command
         $indexed = collect(Schema::getIndexes('transaction_details'))
             ->contains(fn ($index) => $index['columns'] === ['service_status']);
 
-        $indexed ? $this->ok('service_status is indexed') : $this->problem('service_status is not indexed');
+        $indexed ? $this->ok('service_status is indexed') : $this->fail('service_status is not indexed');
 
         $targets = collect(Schema::getForeignKeys('transaction_details'))
             ->mapWithKeys(fn ($fk) => [$fk['columns'][0] => $fk['foreign_table']]);
@@ -104,7 +104,7 @@ class VerifyTimerSupport extends Command
         foreach (['service_transaction_id' => 'service_transactions', 'service_id' => 'services', 'assigned_employee_id' => 'employees'] as $column => $table) {
             $targets->get($column) === $table
                 ? $this->ok("{$column} links to {$table}")
-                : $this->problem("{$column} should link to {$table}");
+                : $this->fail("{$column} should link to {$table}");
         }
 
         $this->newLine();
@@ -126,7 +126,7 @@ class VerifyTimerSupport extends Command
 
             $actual === $plan[$status->value]
                 ? $this->ok($status->label().' → '.(implode(', ', $actual) ?: 'final'))
-                : $this->problem($status->label().' has unexpected transitions');
+                : $this->fail($status->label().' has unexpected transitions');
         }
 
         $this->newLine();
@@ -152,7 +152,7 @@ class VerifyTimerSupport extends Command
         foreach ($checks as $label => $query) {
             $count = $query->count();
 
-            $count === 0 ? $this->ok("{$label}: none") : $this->problem("{$label}: {$count}");
+            $count === 0 ? $this->ok("{$label}: none") : $this->fail("{$label}: {$count}");
         }
 
         $byStatus = TransactionDetail::query()

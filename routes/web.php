@@ -48,4 +48,6 @@ Route::middleware('auth')->group(function () {
     Route::get('transactions/{transaction}', fn (ServiceTransaction $transaction) => view('transactions.show', ['transaction' => $transaction]))
         ->where('transaction', 'ST-[0-9]+')
         ->name('transactions.show');
+
+    Route::view('session-timer', 'session-timer.index')->name('sessions.index');
 });
