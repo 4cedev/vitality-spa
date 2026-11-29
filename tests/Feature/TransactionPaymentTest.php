@@ -298,17 +298,34 @@ test('the page shows the payment details once paid', function () {
         ->assertDontSee('Record payment of');
 });
 
-test('service changes tell the payment panel to refresh', function () {
+test('every service change tells the payment panel to refresh', function () {
     $user = User::factory()->frontDesk()->create();
-    $transaction = paymentCase([[ServiceStatus::Pending, 500]]);
-    $line = $transaction->details()->first();
+    $service = \App\Models\Service::factory()->create(['price' => 500]);
 
-    Livewire::actingAs($user)->test(ServiceLines::class, ['transaction' => $transaction])
-        ->call('setDiscount', $line->id, '10')
+    // Adding a service
+    $adding = paymentCase([]);
+    Livewire::actingAs($user)->test(ServiceLines::class, ['transaction' => $adding])
+        ->set('service_id', (string) $service->id)
+        ->set('quantity', '1')
+        ->call('addService')
         ->assertDispatched('transaction-changed');
 
-    Livewire::actingAs($user)->test(ServiceLines::class, ['transaction' => $transaction])
-        ->call('changeStatus', $line->id, 'cancelled')
+    // Setting a discount
+    $discounting = paymentCase([[ServiceStatus::Pending, 500]]);
+    Livewire::actingAs($user)->test(ServiceLines::class, ['transaction' => $discounting])
+        ->call('setDiscount', $discounting->details()->first()->id, '10')
+        ->assertDispatched('transaction-changed');
+
+    // Changing a status
+    $changing = paymentCase([[ServiceStatus::Pending, 500]]);
+    Livewire::actingAs($user)->test(ServiceLines::class, ['transaction' => $changing])
+        ->call('changeStatus', $changing->details()->first()->id, 'cancelled')
+        ->assertDispatched('transaction-changed');
+
+    // Removing a service
+    $removing = paymentCase([[ServiceStatus::Pending, 500]]);
+    Livewire::actingAs($user)->test(ServiceLines::class, ['transaction' => $removing])
+        ->call('removeLine', $removing->details()->first()->id)
         ->assertDispatched('transaction-changed');
 });
 

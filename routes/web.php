@@ -41,9 +41,7 @@ Route::middleware('auth')->group(function () {
         ->where('service', 'S-[0-9]+')
         ->name('services.show');
 
-    Route::get('transactions', fn () => view('transactions.index', [
-        'recent' => ServiceTransaction::withCount('details')->latest('id')->limit(10)->get(),
-    ]))->name('transactions.index');
+    Route::view('transactions', 'transactions.index')->name('transactions.index');
 
     Route::view('transactions/create', 'transactions.create')->name('transactions.create');
 
