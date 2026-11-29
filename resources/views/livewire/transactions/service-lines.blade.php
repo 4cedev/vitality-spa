@@ -2,7 +2,8 @@
     $isOpen = $transaction->isOpen();
     $statusColors = ['pending' => 'zinc', 'in_progress' => 'blue', 'completed' => 'green', 'cancelled' => 'red'];
     $assignedCount = $this->details->whereNotNull('assigned_employee_id')->count();
-    $hasCancelled = $this->details->contains(fn ($detail) => $detail->service_status === \App\Enums\ServiceStatus::Cancelled);
+    $counts = $this->details->countBy(fn ($detail) => $detail->service_status->value);
+    $hasCancelled = $counts->get('cancelled', 0) > 0;
     $fieldClass = 'h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-700 dark:text-white';
 @endphp
 
@@ -15,6 +16,16 @@
             · {{ $transaction->number_of_customers }} {{ Str::plural('customer', $transaction->number_of_customers) }}
         </flux:text>
     </div>
+
+    @if ($this->details->isNotEmpty())
+        <div class="flex flex-wrap gap-2">
+            @foreach (\App\Enums\ServiceStatus::cases() as $case)
+                <flux:badge size="sm" :color="$statusColors[$case->value]">
+                    {{ $counts->get($case->value, 0) }} {{ Str::lower($case->label()) }}
+                </flux:badge>
+            @endforeach
+        </div>
+    @endif
 
     @if ($notice)
         <flux:callout variant="success" icon="check-circle" :heading="$notice" />
@@ -99,6 +110,7 @@
                         @php
                             $current = $detail->employee;
                             $pending = $isOpen && $detail->service_status === \App\Enums\ServiceStatus::Pending;
+                            $inProgress = $isOpen && $detail->service_status === \App\Enums\ServiceStatus::InProgress;
                             $cancelled = $detail->service_status === \App\Enums\ServiceStatus::Cancelled;
                             $discountEditable = $isOpen && ! $cancelled;
                         @endphp
@@ -166,9 +178,46 @@
                                 <flux:badge :color="$statusColors[$detail->service_status->value]">
                                     {{ $detail->service_status->label() }}
                                 </flux:badge>
+
+                                @if ($detail->started_at)
+                                    <div class="mt-1 text-xs text-zinc-500">
+                                        @if ($detail->ended_at)
+                                            {{ $detail->started_at->format('g:i A') }}
+                                            – {{ $detail->ended_at->isSameDay($detail->started_at) ? $detail->ended_at->format('g:i A') : $detail->ended_at->format('M j, g:i A') }}
+                                            ({{ abs((int) round($detail->started_at->diffInMinutes($detail->ended_at))) }} min)
+                                        @else
+                                            Started {{ $detail->started_at->format('g:i A') }}
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-3">
-                                <div class="flex justify-end">
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    @if ($pending)
+                                        <flux:button size="sm" variant="primary" icon="play"
+                                            wire:click="changeStatus({{ $detail->id }}, 'in_progress')"
+                                            :disabled="! $detail->assigned_employee_id"
+                                            :title="$detail->assigned_employee_id ? 'Start this service' : 'Assign an employee first'">
+                                            Start
+                                        </flux:button>
+                                    @endif
+
+                                    @if ($inProgress)
+                                        <flux:button size="sm" variant="primary" icon="check"
+                                            wire:click="changeStatus({{ $detail->id }}, 'completed')"
+                                            wire:confirm="Mark {{ $detail->service->service_name }} as completed? This cannot be undone.">
+                                            Complete
+                                        </flux:button>
+                                    @endif
+
+                                    @if ($pending || $inProgress)
+                                        <flux:button size="sm" icon="x-circle"
+                                            wire:click="changeStatus({{ $detail->id }}, 'cancelled')"
+                                            wire:confirm="Cancel {{ $detail->service->service_name }}? It will be left out of the totals and cannot be restarted.">
+                                            Cancel service
+                                        </flux:button>
+                                    @endif
+
                                     @if ($pending)
                                         <flux:button size="sm" variant="danger" icon="trash"
                                             wire:click="removeLine({{ $detail->id }})"

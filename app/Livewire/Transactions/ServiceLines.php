@@ -349,4 +349,76 @@ class ServiceLines extends Component
 
         return view('livewire.transactions.service-lines');
     }
+
+    public function changeStatus(int $detailId, string $status): void
+    {
+        $this->notice = null;
+        $this->error = null;
+
+        $target = ServiceStatus::tryFrom($status);
+
+        if (! $target) {
+            $this->error = 'Please choose a valid status.';
+
+            return;
+        }
+
+        $outcome = DB::transaction(function () use ($detailId, $target) {
+            // Lock the transaction so two people cannot change the same service at once.
+            $transaction = ServiceTransaction::query()->lockForUpdate()->findOrFail($this->transaction->id);
+
+            // Looking it up through this transaction means a line that belongs to
+            // another transaction can never be changed from here.
+            $detail = $transaction->details()->with('service', 'employee')->where('id', $detailId)->first();
+
+            if (! $detail) {
+                return 'missing';
+            }
+
+            if (! $transaction->isOpen()) {
+                return 'closed';
+            }
+
+            try {
+                $detail->moveTo($target);
+            } catch (\DomainException $e) {
+                return ['refused', $e->getMessage()];
+            }
+
+            // A cancelled service leaves the totals, so they must be recalculated.
+            if ($target === ServiceStatus::Cancelled) {
+                $transaction->recalculate();
+            }
+
+            return ['changed', $detail];
+        });
+
+        if ($outcome === 'missing') {
+            $this->error = 'That service entry no longer exists.';
+
+            return;
+        }
+
+        if ($outcome === 'closed') {
+            $this->error = 'This transaction is already paid, so its services can no longer be changed.';
+
+            return;
+        }
+
+        if ($outcome[0] === 'refused') {
+            $this->error = $outcome[1];
+
+            return;
+        }
+
+        $detail = $outcome[1];
+        $name = $detail->service->service_name;
+
+        $this->notice = match ($target) {
+            ServiceStatus::InProgress => "{$name} started with {$detail->employee->full_name}.",
+            ServiceStatus::Completed => "{$name} was completed.",
+            ServiceStatus::Cancelled => "{$name} was cancelled.",
+            default => "{$name} was updated.",
+        };
+    }
 }

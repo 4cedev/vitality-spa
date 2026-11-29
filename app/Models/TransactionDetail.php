@@ -87,4 +87,34 @@ class TransactionDetail extends Model
             $this->save();
         }
     }
+
+    /**
+     * Moves the service to a new status, recording the start or end time.
+     * Throws a DomainException with a readable message if the move is not allowed.
+     */
+    public function moveTo(ServiceStatus $to): void
+    {
+        if (! $this->service_status->canMoveTo($to)) {
+            throw new \DomainException(sprintf(
+                'This service is %s, so it cannot be changed to %s.',
+                mb_strtolower($this->service_status->label()),
+                mb_strtolower($to->label()),
+            ));
+        }
+
+        if ($to === ServiceStatus::InProgress) {
+            if (blank($this->assigned_employee_id)) {
+                throw new \DomainException('Assign an employee before starting this service.');
+            }
+
+            $this->started_at = now();
+        }
+
+        if ($to === ServiceStatus::Completed) {
+            $this->ended_at = now();
+        }
+
+        $this->service_status = $to;
+        $this->save();
+    }
 }

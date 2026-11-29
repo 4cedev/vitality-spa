@@ -18,4 +18,22 @@ enum ServiceStatus: string
             self::Cancelled => 'Cancelled',
         };
     }
+
+    /**
+     * The statuses a service may move to from this one.
+     * Completed and Cancelled are final.
+     */
+    public function allowedNext(): array
+    {
+        return match ($this) {
+            self::Pending => [self::InProgress, self::Cancelled],
+            self::InProgress => [self::Completed, self::Cancelled],
+            self::Completed, self::Cancelled => [],
+        };
+    }
+
+    public function canMoveTo(self $to): bool
+    {
+        return in_array($to, $this->allowedNext(), true);
+    }
 }
