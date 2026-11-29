@@ -5,6 +5,8 @@ namespace App\Livewire\SessionTimer;
 use App\Models\TransactionDetail;
 use Carbon\CarbonInterface;
 use Livewire\Component;
+use App\Actions\ChangeServiceStatus;
+use App\Enums\ServiceStatus;
 
 class Index extends Component
 {
@@ -12,6 +14,9 @@ class Index extends Component
 
     // Remaining time turns amber at or below this many seconds.
     public const WARNING_SECONDS = 300;
+
+    public ?string $notice = null;
+    public ?string $error = null;
 
     // Open to any signed-in staff member (Administrator and Front Desk).
     public function boot(): void
@@ -94,5 +99,30 @@ class Index extends Component
             ->values();
 
         return view('livewire.session-timer.index', compact('now', 'pending', 'pendingTotal', 'active'));
+    }
+
+    public function startService(int $detailId): void
+    {
+        $this->notice = null;
+        $this->error = null;
+
+        $transactionId = TransactionDetail::query()->whereKey($detailId)->value('service_transaction_id');
+
+        if (! $transactionId) {
+            $this->error = ChangeServiceStatus::errorFor('missing');
+
+            return;
+        }
+
+        [$outcome, $detail, $message] = app(ChangeServiceStatus::class)
+            ->handle($transactionId, $detailId, ServiceStatus::InProgress);
+
+        if ($outcome !== 'changed') {
+            $this->error = ChangeServiceStatus::errorFor($outcome, $message);
+
+            return;
+        }
+
+        $this->notice = ChangeServiceStatus::successMessage($detail, ServiceStatus::InProgress);
     }
 }

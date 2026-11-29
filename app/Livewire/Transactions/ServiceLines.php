@@ -10,6 +10,7 @@ use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
+use App\Actions\ChangeServiceStatus;
 
 class ServiceLines extends Component
 {
@@ -368,63 +369,16 @@ class ServiceLines extends Component
             return;
         }
 
-        $outcome = DB::transaction(function () use ($detailId, $target) {
-            // Lock the transaction so two people cannot change the same service at once.
-            $transaction = ServiceTransaction::query()->lockForUpdate()->findOrFail($this->transaction->id);
+        [$outcome, $detail, $message] = app(ChangeServiceStatus::class)
+            ->handle($this->transaction->id, $detailId, $target);
 
-            // Looking it up through this transaction means a line that belongs to
-            // another transaction can never be changed from here.
-            $detail = $transaction->details()->with('service', 'employee')->where('id', $detailId)->first();
-
-            if (! $detail) {
-                return 'missing';
-            }
-
-            if (! $transaction->isOpen()) {
-                return 'closed';
-            }
-
-            try {
-                $detail->moveTo($target);
-            } catch (\DomainException $e) {
-                return ['refused', $e->getMessage()];
-            }
-
-            // A cancelled service leaves the totals, so they must be recalculated.
-            if ($target === ServiceStatus::Cancelled) {
-                $transaction->recalculate();
-            }
-
-            return ['changed', $detail];
-        });
-
-        if ($outcome === 'missing') {
-            $this->error = 'That service entry no longer exists.';
+        if ($outcome !== 'changed') {
+            $this->error = ChangeServiceStatus::errorFor($outcome, $message);
 
             return;
         }
 
-        if ($outcome === 'closed') {
-            $this->error = 'This transaction is already paid, so its services can no longer be changed.';
-
-            return;
-        }
-
-        if ($outcome[0] === 'refused') {
-            $this->error = $outcome[1];
-
-            return;
-        }
-
-        $detail = $outcome[1];
-        $name = $detail->service->service_name;
-
-        $this->notice = match ($target) {
-            ServiceStatus::InProgress => "{$name} started with {$detail->employee->full_name}.",
-            ServiceStatus::Completed => "{$name} was completed.",
-            ServiceStatus::Cancelled => "{$name} was cancelled.",
-            default => "{$name} was updated.",
-        };
+        $this->notice = ChangeServiceStatus::successMessage($detail, $target);
 
         $this->dispatch('transaction-changed');
     }

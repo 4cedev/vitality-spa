@@ -8,6 +8,12 @@
 @endphp
 
 <div wire:poll.30s class="space-y-8">
+        @if ($notice)
+            <flux:callout variant="success" icon="check-circle" :heading="$notice" />
+        @endif
+        @if ($error)
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="$error" />
+        @endif
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
             <flux:badge color="zinc">{{ $pendingTotal }} pending</flux:badge>
@@ -21,7 +27,7 @@
     <section class="space-y-3">
         <flux:heading size="lg">Pending services</flux:heading>
         <flux:text class="text-sm">
-            Starting services from this page is enabled in the next step. Until then, open the transaction to start a service.
+            A service needs an assigned employee before it can start. Assign one on the transaction page.
         </flux:text>
 
         @if ($pending->isEmpty())
@@ -74,8 +80,14 @@
                                 <td class="px-4 py-3">{{ $detail->transaction->service_location->label() }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-2">
-                                        <flux:button size="sm" variant="primary" icon="play" disabled
-                                            title="Starting from this page is enabled in the next step">
+                                        @unless ($detail->assigned_employee_id)
+                                            <span class="self-center text-xs text-amber-600 dark:text-amber-400">Assign an employee first</span>
+                                        @endunless
+
+                                        <flux:button size="sm" variant="primary" icon="play"
+                                            wire:click="startService({{ $detail->id }})"
+                                            wire:loading.attr="disabled" wire:target="startService"
+                                            :disabled="! $detail->assigned_employee_id">
                                             Start Service
                                         </flux:button>
                                         <flux:button size="sm" icon="eye" :href="route('transactions.show', $detail->transaction)">Open</flux:button>

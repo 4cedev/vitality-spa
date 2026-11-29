@@ -273,11 +273,16 @@ test('html in customer names is escaped', function () {
     $this->actingAs($user)->get('/session-timer')->assertDontSee('<script>alert(1)</script>', false);
 });
 
-test('the start button is shown but not yet active', function () {
+test('pending services show a start button, and say when an employee is missing', function () {
     $user = User::factory()->frontDesk()->create();
-    boardLine(boardTransaction('Lara Mendoza'), 'Swedish Massage', ServiceStatus::Pending, Employee::factory()->create());
+    boardLine(boardTransaction('Assigned Person'), 'Swedish Massage', ServiceStatus::Pending, Employee::factory()->create());
 
     $this->actingAs($user)->get('/session-timer')
         ->assertSee('Start Service')
-        ->assertSee('open the transaction to start a service');
+        ->assertDontSee('Assign an employee first');
+
+    boardLine(boardTransaction('Unassigned Person'), 'Foot Spa');
+
+    $this->actingAs($user)->get('/session-timer')
+        ->assertSee('Assign an employee first');
 });
