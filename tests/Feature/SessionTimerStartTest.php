@@ -168,7 +168,7 @@ test('the timer uses the duration saved on the line, not the catalog duration', 
     $page->call('$refresh')
         ->assertSee('60 minutes')
         ->assertSee('Ends about 11:00 AM')
-        ->assertSee('00:45:00 left')
+        ->assertSee('45:00 left')
         ->assertDontSee('120 minutes');
 
     expect($line->fresh()->duration)->toBe(60)
@@ -186,7 +186,7 @@ test('a line whose saved duration differs from the catalog keeps its own', funct
 
     $this->travelTo(now()->setTime(10, 5, 0));
 
-    $page->call('$refresh')->assertSee('45 minutes')->assertSee('00:40:00 left');
+    $page->call('$refresh')->assertSee('45 minutes')->assertSee('40:00 left');
 });
 
 test('a service with no fixed duration starts and shows elapsed time', function () {
@@ -199,7 +199,7 @@ test('a service with no fixed duration starts and shows elapsed time', function 
 
     $this->travelTo(now()->setTime(10, 7, 0));
 
-    $page->call('$refresh')->assertSee('No fixed duration')->assertSee('Running 00:07:00');
+    $page->call('$refresh')->assertSee('No fixed duration')->assertSee('Running 07:00');
 
     expect($line->fresh()->service_status)->toBe(ServiceStatus::InProgress);
 });

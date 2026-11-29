@@ -215,7 +215,8 @@ test('an active service shows the employee, expected duration, end time and rema
         ->assertSee('Maria Santos')
         ->assertSee('60 minutes')
         ->assertSee('Ends about 11:00 AM')
-        ->assertSee('00:30:00 left');
+        ->assertSee('Started 10:00 AM')
+        ->assertSee('30:00 left');
 });
 
 test('the remaining time turns into overdue once the time is up', function () {
@@ -227,9 +228,8 @@ test('the remaining time turns into overdue once the time is up', function () {
     $this->travelTo(now()->setTime(10, 35, 0));
 
     board($user)
-        ->assertSee('Overdue by 00:05:00')
-        ->assertDontSee('00:05:00 left')
-        ->assertDontSee('00:25:00 left');
+        ->assertSee('Overdue by 05:00')
+        ->assertDontSee('05:00 left');
 });
 
 test('a session with no fixed duration shows the elapsed time instead', function () {
@@ -240,15 +240,15 @@ test('a session with no fixed duration shows the elapsed time instead', function
 
     $this->travelTo(now()->setTime(10, 12, 30));
 
-    board($user)->assertSee('No fixed duration')->assertSee('Running 00:12:30');
+    board($user)->assertSee('No fixed duration')->assertSee('Running 12:30');
 });
 
-test('the time left is formatted as hours minutes and seconds', function () {
-    expect(SessionBoard::clock(0))->toBe('00:00:00')
-        ->and(SessionBoard::clock(59))->toBe('00:00:59')
-        ->and(SessionBoard::clock(3600))->toBe('01:00:00')
-        ->and(SessionBoard::clock(3725))->toBe('01:02:05')
-        ->and(SessionBoard::clock(-300))->toBe('00:05:00');
+test('the time is formatted as minutes and seconds', function () {
+    expect(\App\Support\SessionClock::clock(0))->toBe('00:00')
+        ->and(\App\Support\SessionClock::clock(59))->toBe('00:59')
+        ->and(\App\Support\SessionClock::clock(3600))->toBe('60:00')
+        ->and(\App\Support\SessionClock::clock(3725))->toBe('62:05')
+        ->and(\App\Support\SessionClock::clock(-300))->toBe('05:00');
 });
 
 test('active services are ordered by whichever finishes soonest', function () {

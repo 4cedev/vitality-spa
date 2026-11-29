@@ -1,26 +1,23 @@
-@php
-    $tones = [
-        'normal' => 'text-zinc-800 dark:text-white',
-        'warn' => 'font-semibold text-amber-600 dark:text-amber-400',
-        'late' => 'font-semibold text-red-600 dark:text-red-400',
-        'none' => 'text-zinc-500',
-    ];
-@endphp
+@php $nowMs = $now->getTimestamp() * 1000; @endphp
 
 <div wire:poll.30s class="space-y-8">
-        @if ($notice)
-            <flux:callout variant="success" icon="check-circle" :heading="$notice" />
-        @endif
-        @if ($error)
-            <flux:callout variant="danger" icon="exclamation-triangle" :heading="$error" />
-        @endif
+    @if ($notice)
+        <flux:callout variant="success" icon="check-circle" :heading="$notice" />
+    @endif
+    @if ($error)
+        <flux:callout variant="danger" icon="exclamation-triangle" :heading="$error" />
+    @endif
+
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
             <flux:badge color="zinc">{{ $pendingTotal }} pending</flux:badge>
             <flux:badge color="blue">{{ $active->count() }} in progress</flux:badge>
+            @if ($timeUpCount > 0)
+                <flux:badge color="red">{{ $timeUpCount }} past expected time</flux:badge>
+            @endif
         </div>
 
-        <flux:text class="text-sm">Updates automatically every 30 seconds.</flux:text>
+        <flux:text class="text-sm">The list refreshes every 30 seconds. Countdowns tick every second.</flux:text>
     </div>
 
     {{-- A. Pending services --}}
@@ -110,6 +107,9 @@
     {{-- B. Active services --}}
     <section class="space-y-3">
         <flux:heading size="lg">Active services</flux:heading>
+        <flux:text class="text-sm">
+            A session stays In Progress when its time is up, until it is completed from its transaction.
+        </flux:text>
 
         @if ($active->isEmpty())
             <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600">
@@ -131,7 +131,10 @@
                     </thead>
                     <tbody>
                         @foreach ($active as $detail)
-                            @php $left = $this->timeLeft($detail, $now); @endphp
+                            @php
+                                $left = \App\Support\SessionClock::describe($detail, $now);
+                                $endsAt = $detail->expectedEndAt();
+                            @endphp
 
                             <tr wire:key="active-{{ $detail->id }}" class="border-t border-zinc-200 dark:border-zinc-700">
                                 <td class="px-4 py-3">
@@ -155,14 +158,26 @@
                                 <td class="px-4 py-3">
                                     @if ($detail->duration)
                                         {{ $detail->duration }} minutes
-                                        @if ($detail->expectedEndAt())
-                                            <div class="text-xs text-zinc-500">Ends about {{ $detail->expectedEndAt()->format('g:i A') }}</div>
-                                        @endif
                                     @else
                                         No fixed duration
                                     @endif
+
+                                    @if ($detail->started_at)
+                                        <div class="text-xs text-zinc-500">Started {{ $detail->started_at->format('g:i A') }}</div>
+                                    @endif
+                                    @if ($endsAt)
+                                        <div class="text-xs text-zinc-500">Ends about {{ $endsAt->format('g:i A') }}</div>
+                                    @endif
                                 </td>
-                                <td class="px-4 py-3 tabular-nums {{ $tones[$left['tone']] }}">{{ $left['text'] }}</td>
+                                <td class="px-4 py-3">
+                                    <x-session-countdown
+                                        :end="$endsAt ? $endsAt->getTimestamp() * 1000 : null"
+                                        :start="$detail->started_at ? $detail->started_at->getTimestamp() * 1000 : null"
+                                        :now="$nowMs"
+                                        :text="$left['text']"
+                                        :up="$left['tone'] === 'late'"
+                                    />
+                                </td>
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end">
                                         <flux:button size="sm" icon="eye" :href="route('transactions.show', $detail->transaction)">Open</flux:button>

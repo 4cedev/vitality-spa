@@ -2,18 +2,14 @@
 
 namespace App\Livewire\SessionTimer;
 
-use App\Models\TransactionDetail;
-use Carbon\CarbonInterface;
-use Livewire\Component;
 use App\Actions\ChangeServiceStatus;
 use App\Enums\ServiceStatus;
+use App\Models\TransactionDetail;
+use Livewire\Component;
 
 class Index extends Component
 {
     public const PENDING_LIMIT = 100;
-
-    // Remaining time turns amber at or below this many seconds.
-    public const WARNING_SECONDS = 300;
 
     public ?string $notice = null;
     public ?string $error = null;
@@ -24,41 +20,29 @@ class Index extends Component
         abort_unless(auth()->check(), 403);
     }
 
-    public static function clock(int $seconds): string
+    public function startService(int $detailId): void
     {
-        $seconds = abs($seconds);
+        $this->notice = null;
+        $this->error = null;
 
-        return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
-    }
+        $transactionId = TransactionDetail::query()->whereKey($detailId)->value('service_transaction_id');
 
-    /**
-     * What to show in the "Remaining time" column for a service in progress.
-     *
-     * @return array{text: string, tone: string}
-     */
-    public function timeLeft(TransactionDetail $detail, CarbonInterface $now): array
-    {
-        $remaining = $detail->remainingSeconds($now);
+        if (! $transactionId) {
+            $this->error = ChangeServiceStatus::errorFor('missing');
 
-        // No fixed duration, so there is nothing to count down: show elapsed time.
-        if ($remaining === null) {
-            if (! $detail->started_at) {
-                return ['text' => '—', 'tone' => 'none'];
-            }
-
-            $elapsed = max(0, $now->getTimestamp() - $detail->started_at->getTimestamp());
-
-            return ['text' => 'Running '.self::clock($elapsed), 'tone' => 'none'];
+            return;
         }
 
-        if ($remaining < 0) {
-            return ['text' => 'Overdue by '.self::clock($remaining), 'tone' => 'late'];
+        [$outcome, $detail, $message] = app(ChangeServiceStatus::class)
+            ->handle($transactionId, $detailId, ServiceStatus::InProgress);
+
+        if ($outcome !== 'changed') {
+            $this->error = ChangeServiceStatus::errorFor($outcome, $message);
+
+            return;
         }
 
-        return [
-            'text' => self::clock($remaining).' left',
-            'tone' => $remaining <= self::WARNING_SECONDS ? 'warn' : 'normal',
-        ];
+        $this->notice = ChangeServiceStatus::successMessage($detail, ServiceStatus::InProgress);
     }
 
     // Soonest to finish first; sessions with no countdown go last.
@@ -98,31 +82,13 @@ class Index extends Component
             ->sort(fn ($a, $b) => $this->activeSortKey($a) <=> $this->activeSortKey($b))
             ->values();
 
-        return view('livewire.session-timer.index', compact('now', 'pending', 'pendingTotal', 'active'));
-    }
+        // Sessions whose expected time has run out (no-duration sessions have no countdown).
+        $timeUpCount = $active->filter(function ($detail) use ($now) {
+            $remaining = $detail->remainingSeconds($now);
 
-    public function startService(int $detailId): void
-    {
-        $this->notice = null;
-        $this->error = null;
+            return $remaining !== null && $remaining <= 0;
+        })->count();
 
-        $transactionId = TransactionDetail::query()->whereKey($detailId)->value('service_transaction_id');
-
-        if (! $transactionId) {
-            $this->error = ChangeServiceStatus::errorFor('missing');
-
-            return;
-        }
-
-        [$outcome, $detail, $message] = app(ChangeServiceStatus::class)
-            ->handle($transactionId, $detailId, ServiceStatus::InProgress);
-
-        if ($outcome !== 'changed') {
-            $this->error = ChangeServiceStatus::errorFor($outcome, $message);
-
-            return;
-        }
-
-        $this->notice = ChangeServiceStatus::successMessage($detail, ServiceStatus::InProgress);
+        return view('livewire.session-timer.index', compact('now', 'pending', 'pendingTotal', 'active', 'timeUpCount'));
     }
 }
