@@ -101,4 +101,12 @@ class ServiceTransaction extends Model
         return self::ID_PREFIX
             .str_pad((string) ($number + 1), self::ID_MIN_DIGITS, '0', STR_PAD_LEFT);
     }
+
+    /**
+     * A transaction accepts changes to its services until it has been paid.
+     */
+    public function isOpen(): bool
+    {
+        return $this->payment_status === PaymentStatus::Unpaid;
+    }
 }

@@ -1,7 +1,7 @@
 @php $transaction->loadMissing('creator'); @endphp
 
 <x-spa.layout :title="$transaction->transaction_id" :subtitle="$transaction->primary_customer_name">
-    <div class="max-w-3xl space-y-6">
+    <div class="max-w-4xl space-y-6">
         @if (session('status'))
             <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
         @endif
@@ -9,12 +9,8 @@
             <flux:callout variant="danger" icon="exclamation-triangle" :heading="session('error')" />
         @endif
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
             <flux:button icon="arrow-left" :href="route('transactions.index')">Back to Transactions</flux:button>
-
-            @if ($transaction->details()->doesntExist() && (auth()->user()->isAdmin() || $transaction->created_by === auth()->id()))
-                <livewire:transactions.discard :transaction="$transaction" />
-            @endif
         </div>
 
         <div class="rounded-xl border border-zinc-200 p-6 dark:border-zinc-700">
@@ -66,12 +62,6 @@
             </dl>
         </div>
 
-        <div class="rounded-xl border border-zinc-200 p-6 dark:border-zinc-700">
-            <flux:heading size="lg" class="mb-2">Services</flux:heading>
-
-            @if ($transaction->details()->doesntExist())
-                <flux:text>No services have been added yet. Adding services is built in Task 3.</flux:text>
-            @endif
-        </div>
+        <livewire:transactions.service-lines :transaction="$transaction" />
     </div>
 </x-spa.layout>
