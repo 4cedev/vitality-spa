@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonInterface;
 
 class TransactionDetail extends Model
 {
@@ -116,5 +118,60 @@ class TransactionDetail extends Model
 
         $this->service_status = $to;
         $this->save();
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('service_status', ServiceStatus::Pending->value);
+    }
+
+    public function scopeInProgress(Builder $query): Builder
+    {
+        return $query->where('service_status', ServiceStatus::InProgress->value);
+    }
+
+    /**
+     * A countdown is only possible when the service has a fixed duration.
+     */
+    public function hasTimer(): bool
+    {
+        return $this->duration !== null && $this->duration > 0;
+    }
+
+    /**
+     * When the service should finish: the actual start plus the duration saved on
+     * this line. Null if it has not started or has no fixed duration.
+     */
+    public function expectedEndAt(): ?CarbonInterface
+    {
+        if (! $this->hasTimer() || ! $this->started_at) {
+            return null;
+        }
+
+        return $this->started_at->addMinutes($this->duration);
+    }
+
+    /**
+     * Whole seconds left until the expected end. Negative once time is up.
+     * Null when there is no countdown. Meaningful while the service is in progress.
+     */
+    public function remainingSeconds(?CarbonInterface $now = null): ?int
+    {
+        $end = $this->expectedEndAt();
+
+        if (! $end) {
+            return null;
+        }
+
+        return $end->getTimestamp() - ($now ?? now())->getTimestamp();
+    }
+
+    public function isOverdue(?CarbonInterface $now = null): bool
+    {
+        $remaining = $this->remainingSeconds($now);
+
+        return $this->service_status === ServiceStatus::InProgress
+            && $remaining !== null
+            && $remaining < 0;
     }
 }
