@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Models\Employee;
 use App\Models\Service;
+use App\Models\ServiceTransaction;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -39,4 +40,14 @@ Route::middleware('auth')->group(function () {
     Route::get('services/{service}', fn (Service $service) => view('services.show', ['service' => $service]))
         ->where('service', 'S-[0-9]+')
         ->name('services.show');
+
+    Route::get('transactions', fn () => view('transactions.index', [
+        'recent' => ServiceTransaction::withCount('details')->latest('id')->limit(10)->get(),
+    ]))->name('transactions.index');
+
+    Route::view('transactions/create', 'transactions.create')->name('transactions.create');
+
+    Route::get('transactions/{transaction}', fn (ServiceTransaction $transaction) => view('transactions.show', ['transaction' => $transaction]))
+        ->where('transaction', 'ST-[0-9]+')
+        ->name('transactions.show');
 });
