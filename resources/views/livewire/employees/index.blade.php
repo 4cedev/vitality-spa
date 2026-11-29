@@ -5,6 +5,9 @@
     @if ($notice)
         <flux:callout variant="success" icon="check-circle" :heading="$notice" />
     @endif
+    @if ($error)
+        <flux:callout variant="danger" icon="exclamation-triangle" :heading="$error" />
+    @endif
 
     <div class="flex items-center justify-between gap-4">
         <flux:text>

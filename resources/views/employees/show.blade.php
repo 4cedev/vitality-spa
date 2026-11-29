@@ -10,6 +10,9 @@
         @if (session('status'))
             <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
         @endif
+        @if (session('error'))
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="session('error')" />
+        @endif
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:button icon="arrow-left" :href="route('employees.index')">Back to Employee Records</flux:button>

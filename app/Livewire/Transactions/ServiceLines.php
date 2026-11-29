@@ -8,6 +8,7 @@ use App\Models\ServiceTransaction;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
+use App\Models\Employee;
 
 class ServiceLines extends Component
 {
@@ -18,6 +19,10 @@ class ServiceLines extends Component
 
     public string $service_id = '';
     public string $quantity = '1';
+
+    // Bumped on every assignment attempt so the dropdowns are rebuilt and always
+    // show what is actually saved, even when a choice was rejected.
+    public int $tick = 0;
 
     public ?string $notice = null;
     public ?string $error = null;
@@ -50,6 +55,88 @@ class ServiceLines extends Component
     public function details()
     {
         return $this->transaction->details()->with('service.category')->get();
+        return $this->transaction->details()->with('service.category', 'employee')->get();
+    }
+
+    #[Computed]
+    public function employees()
+    {
+        return Employee::query()->active()->orderBy('full_name')->get();
+    }
+
+    public function assignEmployee(int $detailId, string $employeeId): void
+    {
+        $this->notice = null;
+        $this->error = null;
+        $this->tick++;
+
+        $employeeId = trim($employeeId);
+
+        if ($employeeId !== '' && ! ctype_digit($employeeId)) {
+            $this->error = 'Please choose a valid employee.';
+
+            return;
+        }
+
+        $outcome = DB::transaction(function () use ($detailId, $employeeId) {
+            $transaction = ServiceTransaction::query()->lockForUpdate()->findOrFail($this->transaction->id);
+
+            // Looking it up through this transaction means a line that belongs to
+            // another transaction can never be changed from here.
+            $detail = $transaction->details()->with('service')->where('id', $detailId)->first();
+
+            if (! $detail) {
+                return 'missing';
+            }
+
+            if (! $transaction->isOpen()) {
+                return 'closed';
+            }
+
+            if ($detail->service_status !== ServiceStatus::Pending) {
+                return 'started';
+            }
+
+            if ($employeeId === '') {
+                $detail->update(['assigned_employee_id' => null]);
+
+                return ['unassigned', $detail, null];
+            }
+
+            // Locking the employee row keeps this from racing with a deactivation.
+            $employee = Employee::query()->lockForUpdate()->find((int) $employeeId);
+
+            if (! $employee) {
+                return 'invalid';
+            }
+
+            // Keeping the current employee is always fine; a new one must be active.
+            if (! $employee->is_active && (int) $detail->assigned_employee_id !== $employee->id) {
+                return 'inactive';
+            }
+
+            $detail->update(['assigned_employee_id' => $employee->id]);
+
+            return ['assigned', $detail, $employee];
+        });
+
+        if (is_string($outcome)) {
+            $this->error = match ($outcome) {
+                'missing' => 'That service entry no longer exists.',
+                'closed' => 'This transaction is already paid, so its services can no longer be changed.',
+                'started' => 'The employee can only be changed before the service has started.',
+                'invalid' => 'Please choose a valid employee.',
+                'inactive' => 'That employee is inactive and cannot be assigned.',
+            };
+
+            return;
+        }
+
+        [$kind, $detail, $employee] = $outcome;
+
+        $this->notice = $kind === 'assigned'
+            ? "{$employee->full_name} was assigned to {$detail->service->service_name}."
+            : "{$detail->service->service_name} is now unassigned.";
     }
 
     protected function rules(): array

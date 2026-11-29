@@ -1,6 +1,7 @@
 @php
     $isOpen = $transaction->isOpen();
     $statusColors = ['pending' => 'zinc', 'in_progress' => 'blue', 'completed' => 'green', 'cancelled' => 'red'];
+    $assignedCount = $this->details->whereNotNull('assigned_employee_id')->count();
 @endphp
 
 <div class="space-y-4 rounded-xl border border-zinc-200 p-6 dark:border-zinc-700">
@@ -8,6 +9,7 @@
         <flux:heading size="lg">Services</flux:heading>
         <flux:text class="text-sm">
             {{ $this->details->count() }} of {{ \App\Livewire\Transactions\ServiceLines::MAX_LINES }} service entries
+            · {{ $assignedCount }} assigned
             · {{ $transaction->number_of_customers }} {{ Str::plural('customer', $transaction->number_of_customers) }}
         </flux:text>
     </div>
@@ -53,6 +55,14 @@
             heading="This transaction is paid, so its services can no longer be changed." />
     @endif
 
+    @if ($isOpen && $this->details->isNotEmpty() && $this->employees->isEmpty())
+        <flux:callout variant="warning" icon="exclamation-triangle" heading="No active employees are available to assign.">
+            <x-slot name="text">
+                Ask the Administrator to add or reactivate employees under Records → Employees.
+            </x-slot>
+        </flux:callout>
+    @endif
+
     @if ($this->details->isEmpty())
         <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600">
             <flux:text>
@@ -76,12 +86,18 @@
                         <th class="px-4 py-3 font-medium">Category</th>
                         <th class="px-4 py-3 font-medium">Duration</th>
                         <th class="px-4 py-3 text-right font-medium">Price</th>
+                        <th class="px-4 py-3 font-medium">Employee</th>
                         <th class="px-4 py-3 font-medium">Status</th>
                         <th class="px-4 py-3 text-right font-medium">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($this->details as $detail)
+                        @php
+                            $current = $detail->employee;
+                            $editable = $isOpen && $detail->service_status === \App\Enums\ServiceStatus::Pending;
+                        @endphp
+
                         <tr wire:key="detail-{{ $detail->id }}" class="border-t border-zinc-200 dark:border-zinc-700">
                             <td class="px-4 py-3 text-zinc-500">{{ $loop->iteration }}</td>
                             <td class="px-4 py-3">
@@ -92,13 +108,41 @@
                             <td class="px-4 py-3">{{ $detail->duration ? $detail->duration.' minutes' : '—' }}</td>
                             <td class="px-4 py-3 text-right">₱{{ number_format($detail->service_price, 2) }}</td>
                             <td class="px-4 py-3">
+                                @if ($editable)
+                                    <select
+                                        wire:key="assign-{{ $detail->id }}-{{ $this->tick }}"
+                                        wire:change="assignEmployee({{ $detail->id }}, $event.target.value)"
+                                        aria-label="Employee for {{ $detail->service->service_name }}"
+                                        class="h-10 w-full min-w-52 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-700 dark:text-white"
+                                    >
+                                        <option value="">Unassigned</option>
+
+                                        @if ($current && ! $current->is_active)
+                                            <option value="{{ $current->id }}" selected>
+                                                {{ $current->full_name }} ({{ $current->employee_id }}) · inactive
+                                            </option>
+                                        @endif
+
+                                        @foreach ($this->employees as $employee)
+                                            <option value="{{ $employee->id }}" @selected((int) $detail->assigned_employee_id === $employee->id)>
+                                                {{ $employee->full_name }} ({{ $employee->employee_id }}) · {{ $employee->job_title }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @elseif ($current)
+                                    {{ $current->full_name }} <span class="text-zinc-500">({{ $current->employee_id }})</span>
+                                @else
+                                    <span class="text-zinc-400">Unassigned</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3">
                                 <flux:badge :color="$statusColors[$detail->service_status->value]">
                                     {{ $detail->service_status->label() }}
                                 </flux:badge>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end">
-                                    @if ($isOpen && $detail->service_status === \App\Enums\ServiceStatus::Pending)
+                                    @if ($editable)
                                         <flux:button size="sm" variant="danger" icon="trash"
                                             wire:click="removeLine({{ $detail->id }})"
                                             wire:confirm="Remove {{ $detail->service->service_name }} from this transaction?">
@@ -116,7 +160,7 @@
                         <td class="px-4 py-3 text-right font-medium">
                             ₱{{ number_format($this->details->sum(fn ($detail) => (float) $detail->service_price), 2) }}
                         </td>
-                        <td colspan="2"></td>
+                        <td colspan="3"></td>
                     </tr>
                 </tfoot>
             </table>

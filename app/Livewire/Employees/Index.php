@@ -8,6 +8,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Illuminate\Support\Str;
 
 class Index extends Component
 {
@@ -23,6 +24,7 @@ class Index extends Component
     public string $statusFilter = '';
 
     public ?string $notice = null;
+    public ?string $error = null;
 
     // Runs on every request to this component, including button clicks.
     public function boot(): void
@@ -53,9 +55,18 @@ class Index extends Component
 
     public function toggleActive(int $id): void
     {
-        $employee = Employee::findOrFail($id);
+        $this->notice = null;
+        $this->error = null;
 
-        $employee->forceFill(['is_active' => ! $employee->is_active])->save();
+        $employee = Employee::findOrFail($id);
+        $blocking = $employee->toggleActiveSafely();
+
+        if ($blocking > 0) {
+            $this->error = "{$employee->full_name} cannot be deactivated: they still have {$blocking} pending or in-progress "
+                .Str::plural('service', $blocking).'. Reassign or finish those services first.';
+
+            return;
+        }
 
         $this->notice = $employee->is_active
             ? "{$employee->full_name} was reactivated."

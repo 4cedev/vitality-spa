@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Enums\ServiceStatus;
+use Illuminate\Support\Facades\DB;
 
 class Employee extends Model
 {
@@ -73,5 +75,41 @@ class Employee extends Model
     public function transactionDetails(): HasMany
     {
         return $this->hasMany(TransactionDetail::class, 'assigned_employee_id');
+    }
+
+    /**
+     * Services assigned to this employee that are still pending or in progress.
+     */
+    public function openServicesCount(): int
+    {
+        return $this->transactionDetails()
+            ->whereIn('service_status', [ServiceStatus::Pending->value, ServiceStatus::InProgress->value])
+            ->count();
+    }
+
+    /**
+     * Switches between active and inactive. Deactivating is refused while the
+     * employee still has pending or in-progress services.
+     * Returns the number of blocking services (0 means the change was made).
+     */
+    public function toggleActiveSafely(): int
+    {
+        return DB::transaction(function () {
+            // Locking the row keeps this from racing with a new assignment.
+            $locked = static::query()->lockForUpdate()->findOrFail($this->id);
+
+            if ($locked->is_active) {
+                $open = $locked->openServicesCount();
+
+                if ($open > 0) {
+                    return $open;
+                }
+            }
+
+            $locked->forceFill(['is_active' => ! $locked->is_active])->save();
+            $this->refresh();
+
+            return 0;
+        });
     }
 }

@@ -24,11 +24,16 @@ class StatusToggle extends Component
     public function toggle(): void
     {
         $this->employee->refresh();
-        $this->employee->forceFill(['is_active' => ! $this->employee->is_active])->save();
+        $blocking = $this->employee->toggleActiveSafely();
 
-        session()->flash('status', $this->employee->is_active
-            ? "{$this->employee->full_name} was reactivated."
-            : "{$this->employee->full_name} was deactivated.");
+        if ($blocking > 0) {
+            session()->flash('error', "{$this->employee->full_name} cannot be deactivated: they still have {$blocking} pending or in-progress "
+                .\Illuminate\Support\Str::plural('service', $blocking).'. Reassign or finish those services first.');
+        } else {
+            session()->flash('status', $this->employee->is_active
+                ? "{$this->employee->full_name} was reactivated."
+                : "{$this->employee->full_name} was deactivated.");
+        }
 
         $this->redirectRoute('employees.show', $this->employee, navigate: true);
     }
