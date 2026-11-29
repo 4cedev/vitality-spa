@@ -41,12 +41,14 @@ test('the transaction_details table has the expected columns', function () {
 });
 
 test('the tables have the expected foreign keys', function () {
-    expect(fkTargetsOf('service_transactions'))->toEqual(['created_by' => 'users'])
-        ->and(fkTargetsOf('transaction_details'))->toEqual([
-            'service_transaction_id' => 'service_transactions',
-            'service_id' => 'services',
-            'assigned_employee_id' => 'employees',
-        ]);
+    expect(fkTargetsOf('service_transactions'))->toEqual([
+        'created_by' => 'users',
+        'paid_by' => 'users',
+    ])->and(fkTargetsOf('transaction_details'))->toEqual([
+        'service_transaction_id' => 'service_transactions',
+        'service_id' => 'services',
+        'assigned_employee_id' => 'employees',
+    ]);
 });
 
 test('the models are linked to their tables', function () {

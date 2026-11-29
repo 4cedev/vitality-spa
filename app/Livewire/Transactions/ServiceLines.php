@@ -148,6 +148,7 @@ class ServiceLines extends Component
             : "{$outcome->service_name} was added {$quantity} times.";
 
         $this->reset(['service_id', 'quantity']);
+        $this->dispatch('transaction-changed');
     }
 
     public function removeLine(int $detailId): void
@@ -190,6 +191,8 @@ class ServiceLines extends Component
         if ($this->error === null) {
             $this->notice = "{$outcome->service->service_name} was removed.";
         }
+
+        $this->dispatch('transaction-changed');
     }
 
     public function assignEmployee(int $detailId, string $employeeId): void
@@ -340,6 +343,8 @@ class ServiceLines extends Component
         $this->notice = $cents === 0
             ? "Discount removed from {$detail->service->service_name}."
             : "Discount for {$detail->service->service_name} set to ₱".number_format($cents / 100, 2).'.';
+
+        $this->dispatch('transaction-changed');
     }
 
     public function render()
@@ -420,5 +425,7 @@ class ServiceLines extends Component
             ServiceStatus::Cancelled => "{$name} was cancelled.",
             default => "{$name} was updated.",
         };
+
+        $this->dispatch('transaction-changed');
     }
 }

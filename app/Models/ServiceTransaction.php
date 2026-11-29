@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use App\Enums\ServiceStatus;
 use App\Support\Money;
+use Illuminate\Support\Facades\DB;
 
 class ServiceTransaction extends Model
 {
@@ -147,5 +148,76 @@ class ServiceTransaction extends Model
             'discount_amount' => Money::format($discount),
             'net_amount' => Money::format($total - $discount),
         ])->save();
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'paid_by');
+    }
+
+    /**
+     * Why this transaction cannot be paid yet, or null if it can.
+     */
+    public function paymentBlocker(): ?string
+    {
+        $details = $this->details()->get();
+
+        if ($details->isEmpty()) {
+            return 'Add at least one service before recording payment.';
+        }
+
+        $open = $details->filter(fn ($detail) => in_array(
+            $detail->service_status,
+            [ServiceStatus::Pending, ServiceStatus::InProgress],
+            true
+        ))->count();
+
+        if ($open > 0) {
+            return $open === 1
+                ? '1 service is still pending or in progress. Complete or cancel it before recording payment.'
+                : "{$open} services are still pending or in progress. Complete or cancel them before recording payment.";
+        }
+
+        if (! $details->contains(fn ($detail) => $detail->service_status === ServiceStatus::Completed)) {
+            return 'There is no completed service to charge for.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Records the payment for the whole transaction. $expectedNet is the amount the
+     * cashier was looking at; it is only compared, never saved. Throws a
+     * DomainException with a readable message if payment is not possible.
+     */
+    public function recordPayment(User $receiver, string|int|float $expectedNet): void
+    {
+        DB::transaction(function () use ($receiver, $expectedNet) {
+            // Lock the row so two people cannot record the payment at once.
+            $locked = static::query()->lockForUpdate()->findOrFail($this->id);
+
+            if (! $locked->isOpen()) {
+                throw new \DomainException('This transaction is already paid.');
+            }
+
+            if ($problem = $locked->paymentBlocker()) {
+                throw new \DomainException($problem);
+            }
+
+            // Always charge the freshly calculated amount.
+            $locked->recalculate();
+
+            if (Money::cents($locked->net_amount) !== Money::cents($expectedNet)) {
+                throw new \DomainException('The amount due has changed. Please review the new total and try again.');
+            }
+
+            $locked->forceFill([
+                'payment_status' => PaymentStatus::Paid,
+                'paid_at' => now(),
+                'paid_by' => $receiver->id,
+            ])->save();
+        });
+
+        $this->refresh();
     }
 }

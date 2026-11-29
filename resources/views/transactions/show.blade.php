@@ -1,4 +1,4 @@
-@php $transaction->loadMissing('creator'); @endphp
+@php $transaction->loadMissing('creator', 'receiver'); @endphp
 
 <x-spa.layout :title="$transaction->transaction_id" :subtitle="$transaction->primary_customer_name">
     <div class="max-w-4xl space-y-6">
@@ -55,6 +55,18 @@
                         </flux:badge>
                     </dd>
                 </div>
+                @if ($transaction->paid_at)
+                    <div>
+                        <dt class="text-zinc-500">Paid on</dt>
+                        <dd class="mt-1">{{ $transaction->paid_at->format('F j, Y, g:i A') }}</dd>
+                    </div>
+                    @if ($transaction->receiver)
+                        <div>
+                            <dt class="text-zinc-500">Payment received by</dt>
+                            <dd class="mt-1">{{ $transaction->receiver->name }}</dd>
+                        </div>
+                    @endif
+                @endif
                 <div>
                     <dt class="text-zinc-500">Recorded by</dt>
                     <dd class="mt-1">{{ $transaction->creator->name }}</dd>
@@ -63,5 +75,6 @@
         </div>
 
         <livewire:transactions.service-lines :transaction="$transaction" />
+        <livewire:transactions.payment :transaction="$transaction" />
     </div>
 </x-spa.layout>
