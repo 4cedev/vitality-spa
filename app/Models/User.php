@@ -11,6 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -84,5 +85,10 @@ class User extends Authenticatable
                 $user->must_change_password = false;
             }
         });
+    }
+
+    public function serviceTransactions(): HasMany
+    {
+        return $this->hasMany(ServiceTransaction::class, 'created_by');
     }
 }
