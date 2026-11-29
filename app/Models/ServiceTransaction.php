@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use App\Enums\ServiceStatus;
+use App\Support\Money;
 
 class ServiceTransaction extends Model
 {
@@ -108,5 +110,42 @@ class ServiceTransaction extends Model
     public function isOpen(): bool
     {
         return $this->payment_status === PaymentStatus::Unpaid;
+    }
+
+    // DECIMAL(10,2) cannot hold more than 99,999,999.99
+    public const MAX_TOTAL_CENTS = 9999999999;
+
+    /**
+     * Recomputes every line's amounts, then this transaction's totals from the lines.
+     * The line discounts are the only source of truth: the transaction discount is
+     * their sum, so nothing is ever counted twice. Cancelled lines are not counted.
+     */
+    public function recalculate(): void
+    {
+        $this->load('details');
+
+        $total = 0;
+        $discount = 0;
+
+        foreach ($this->details as $detail) {
+            $detail->applyAmounts();
+
+            if ($detail->service_status !== ServiceStatus::Cancelled) {
+                $price = Money::cents($detail->service_price);
+
+                $total += $price;
+                $discount += min(Money::cents($detail->discount_amount), $price);
+            }
+        }
+
+        if ($total > self::MAX_TOTAL_CENTS) {
+            throw new \OverflowException('The transaction total is too large.');
+        }
+
+        $this->forceFill([
+            'total_amount' => Money::format($total),
+            'discount_amount' => Money::format($discount),
+            'net_amount' => Money::format($total - $discount),
+        ])->save();
     }
 }

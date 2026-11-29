@@ -287,7 +287,7 @@ test('the transaction page lists each service with its details', function () {
         ->assertSee('1 of 50 service entries');
 });
 
-test('the subtotal adds up every line', function () {
+test('the totals add up every line', function () {
     $user = User::factory()->frontDesk()->create();
     $service = catalogService('Swedish Massage', 60, 600);
     $transaction = ServiceTransaction::factory()->create(['created_by' => $user->id]);
@@ -296,9 +296,10 @@ test('the subtotal adds up every line', function () {
         'service_id' => $service->id,
         'service_price' => 600,
     ]);
+    $transaction->recalculate();
 
     $this->actingAs($user)->get('/transactions/ST-0001')
-        ->assertSee('Subtotal (before discounts)')
+        ->assertSee('Total amount (before discounts)')
         ->assertSee('₱1,200.00');
 });
 

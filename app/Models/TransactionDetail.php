@@ -6,6 +6,7 @@ use App\Enums\ServiceStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Support\Money;
 
 class TransactionDetail extends Model
 {
@@ -57,5 +58,33 @@ class TransactionDetail extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class, 'assigned_employee_id');
+    }
+
+    public const COMMISSION_PERCENT = 30;
+
+    /**
+     * Net = price - discount. Commission = 30% of the net, rounded half-up to the
+     * centavo, and nothing for a cancelled service. Saved only if something changed.
+     */
+    public function applyAmounts(): void
+    {
+        $price = Money::cents($this->service_price);
+
+        // A discount can never exceed the price, even if bad data got in.
+        $discount = min(Money::cents($this->discount_amount), $price);
+        $net = $price - $discount;
+
+        $commission = $this->service_status === ServiceStatus::Cancelled
+            ? 0
+            : intdiv($net * self::COMMISSION_PERCENT + 50, 100);
+
+        $this->forceFill([
+            'net_amount' => Money::format($net),
+            'commission' => Money::format($commission),
+        ]);
+
+        if ($this->isDirty()) {
+            $this->save();
+        }
     }
 }

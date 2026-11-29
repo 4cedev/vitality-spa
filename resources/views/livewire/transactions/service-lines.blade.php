@@ -2,6 +2,8 @@
     $isOpen = $transaction->isOpen();
     $statusColors = ['pending' => 'zinc', 'in_progress' => 'blue', 'completed' => 'green', 'cancelled' => 'red'];
     $assignedCount = $this->details->whereNotNull('assigned_employee_id')->count();
+    $hasCancelled = $this->details->contains(fn ($detail) => $detail->service_status === \App\Enums\ServiceStatus::Cancelled);
+    $fieldClass = 'h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-700 dark:text-white';
 @endphp
 
 <div class="space-y-4 rounded-xl border border-zinc-200 p-6 dark:border-zinc-700">
@@ -83,9 +85,10 @@
                     <tr>
                         <th class="px-4 py-3 font-medium">#</th>
                         <th class="px-4 py-3 font-medium">Service</th>
-                        <th class="px-4 py-3 font-medium">Category</th>
                         <th class="px-4 py-3 font-medium">Duration</th>
                         <th class="px-4 py-3 text-right font-medium">Price</th>
+                        <th class="px-4 py-3 text-right font-medium">Discount</th>
+                        <th class="px-4 py-3 text-right font-medium">Net</th>
                         <th class="px-4 py-3 font-medium">Employee</th>
                         <th class="px-4 py-3 font-medium">Status</th>
                         <th class="px-4 py-3 text-right font-medium">Actions</th>
@@ -95,7 +98,9 @@
                     @foreach ($this->details as $detail)
                         @php
                             $current = $detail->employee;
-                            $editable = $isOpen && $detail->service_status === \App\Enums\ServiceStatus::Pending;
+                            $pending = $isOpen && $detail->service_status === \App\Enums\ServiceStatus::Pending;
+                            $cancelled = $detail->service_status === \App\Enums\ServiceStatus::Cancelled;
+                            $discountEditable = $isOpen && ! $cancelled;
                         @endphp
 
                         <tr wire:key="detail-{{ $detail->id }}" class="border-t border-zinc-200 dark:border-zinc-700">
@@ -103,17 +108,39 @@
                             <td class="px-4 py-3">
                                 {{ $detail->service->service_name }}
                                 <span class="text-zinc-500">({{ $detail->service->service_id }})</span>
+                                <div class="text-xs text-zinc-500">{{ $detail->service->category->category_name }}</div>
                             </td>
-                            <td class="px-4 py-3">{{ $detail->service->category->category_name }}</td>
                             <td class="px-4 py-3">{{ $detail->duration ? $detail->duration.' minutes' : '—' }}</td>
                             <td class="px-4 py-3 text-right">₱{{ number_format($detail->service_price, 2) }}</td>
+                            <td class="px-4 py-3 text-right">
+                                @if ($discountEditable)
+                                    <input
+                                        type="text"
+                                        inputmode="decimal"
+                                        value="{{ $detail->discount_amount }}"
+                                        wire:key="discount-{{ $detail->id }}-{{ $this->tick }}"
+                                        wire:change="setDiscount({{ $detail->id }}, $event.target.value)"
+                                        aria-label="Discount for {{ $detail->service->service_name }}"
+                                        class="{{ $fieldClass }} w-28 text-right"
+                                    >
+                                @else
+                                    ₱{{ number_format($detail->discount_amount, 2) }}
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-right font-medium">
+                                @if ($cancelled)
+                                    <span class="text-zinc-400">—</span>
+                                @else
+                                    ₱{{ number_format($detail->net_amount, 2) }}
+                                @endif
+                            </td>
                             <td class="px-4 py-3">
-                                @if ($editable)
+                                @if ($pending)
                                     <select
                                         wire:key="assign-{{ $detail->id }}-{{ $this->tick }}"
                                         wire:change="assignEmployee({{ $detail->id }}, $event.target.value)"
                                         aria-label="Employee for {{ $detail->service->service_name }}"
-                                        class="h-10 w-full min-w-52 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-700 dark:text-white"
+                                        class="{{ $fieldClass }} w-full min-w-52"
                                     >
                                         <option value="">Unassigned</option>
 
@@ -142,7 +169,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end">
-                                    @if ($editable)
+                                    @if ($pending)
                                         <flux:button size="sm" variant="danger" icon="trash"
                                             wire:click="removeLine({{ $detail->id }})"
                                             wire:confirm="Remove {{ $detail->service->service_name }} from this transaction?">
@@ -154,16 +181,26 @@
                         </tr>
                     @endforeach
                 </tbody>
-                <tfoot>
-                    <tr class="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
-                        <td colspan="4" class="px-4 py-3 text-right font-medium">Subtotal (before discounts)</td>
-                        <td class="px-4 py-3 text-right font-medium">
-                            ₱{{ number_format($this->details->sum(fn ($detail) => (float) $detail->service_price), 2) }}
-                        </td>
-                        <td colspan="3"></td>
-                    </tr>
-                </tfoot>
             </table>
         </div>
+
+        <dl class="ml-auto w-full max-w-sm space-y-2 text-sm">
+            <div class="flex justify-between">
+                <dt class="text-zinc-500">Total amount (before discounts)</dt>
+                <dd>₱{{ number_format($transaction->total_amount, 2) }}</dd>
+            </div>
+            <div class="flex justify-between">
+                <dt class="text-zinc-500">Total discount</dt>
+                <dd>− ₱{{ number_format($transaction->discount_amount, 2) }}</dd>
+            </div>
+            <div class="flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold dark:border-zinc-700">
+                <dt>Net amount</dt>
+                <dd>₱{{ number_format($transaction->net_amount, 2) }}</dd>
+            </div>
+        </dl>
+
+        @if ($hasCancelled)
+            <flux:text class="text-sm">Cancelled services are not included in the totals.</flux:text>
+        @endif
     @endif
 </div>
