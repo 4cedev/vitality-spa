@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Models\Employee;
 use App\Models\Service;
 use App\Models\ServiceTransaction;
+use App\Models\Expense;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -48,6 +49,22 @@ Route::middleware('auth')->group(function () {
     Route::get('transactions/{transaction}', fn (ServiceTransaction $transaction) => view('transactions.show', ['transaction' => $transaction]))
         ->where('transaction', 'ST-[0-9]+')
         ->name('transactions.show');
+
+    Route::get('expenses', function () {
+        $user = auth()->user();
+
+        return view('expenses.index', [
+            // The Administrator sees every expense; Front Desk sees only the ones they recorded.
+            'recent' => Expense::query()
+                ->with('recorder')
+                ->when(! $user->isAdmin(), fn ($query) => $query->where('recorded_by', $user->id))
+                ->latest('id')
+                ->limit(10)
+                ->get(),
+        ]);
+    })->name('expenses.index');
+
+    Route::view('expenses/create', 'expenses.create')->name('expenses.create');
 
     Route::view('session-timer', 'session-timer.index')->name('sessions.index');
 });
