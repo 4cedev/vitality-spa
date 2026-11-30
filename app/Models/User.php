@@ -91,4 +91,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(ServiceTransaction::class, 'created_by');
     }
+
+    public function recordedExpenses(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'recorded_by');
+    }
 }
