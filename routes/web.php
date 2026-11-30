@@ -33,6 +33,10 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
         ->name('services.edit');
 
     Route::view('services/create', 'services.create')->name('services.create');
+
+    Route::get('expenses/{expense}/edit', fn (Expense $expense) => view('expenses.edit', ['expense' => $expense]))
+        ->where('expense', 'EXP-[0-9]+')
+        ->name('expenses.edit');
 });
 
 Route::middleware('auth')->group(function () {
@@ -50,21 +54,15 @@ Route::middleware('auth')->group(function () {
         ->where('transaction', 'ST-[0-9]+')
         ->name('transactions.show');
 
-    Route::get('expenses', function () {
-        $user = auth()->user();
-
-        return view('expenses.index', [
-            // The Administrator sees every expense; Front Desk sees only the ones they recorded.
-            'recent' => Expense::query()
-                ->with('recorder')
-                ->when(! $user->isAdmin(), fn ($query) => $query->where('recorded_by', $user->id))
-                ->latest('id')
-                ->limit(10)
-                ->get(),
-        ]);
-    })->name('expenses.index');
-
+    Route::view('expenses', 'expenses.index')->name('expenses.index');
     Route::view('expenses/create', 'expenses.create')->name('expenses.create');
+
+    Route::get('expenses/{expense}', function (Expense $expense) {
+        // Front Desk can open only the expenses they recorded.
+        abort_unless($expense->isVisibleTo(auth()->user()), 403);
+
+        return view('expenses.show', ['expense' => $expense]);
+    })->where('expense', 'EXP-[0-9]+')->name('expenses.show');
 
     Route::view('session-timer', 'session-timer.index')->name('sessions.index');
 });

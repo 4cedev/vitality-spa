@@ -305,7 +305,7 @@ test('the admin sees every expense and front desk sees only their own', function
     $this->actingAs($admin)->get('/expenses')
         ->assertSee('Recorded by desk A')
         ->assertSee('Recorded by desk B')
-        ->assertSee('Recorded by');
+        ->assertSee('Recorded By');
 
     $this->actingAs($deskA)->get('/expenses')
         ->assertSee('Recorded by desk A')

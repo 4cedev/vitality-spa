@@ -215,4 +215,17 @@ class Expense extends Model
     {
         throw new \DomainException('Expenses are never permanently removed.');
     }
+
+    /**
+     * The Administrator sees every expense; Front Desk sees only the ones they recorded.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->isAdmin() ? $query : $query->where('recorded_by', $user->id);
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return $user->isAdmin() || $this->recorded_by === $user->id;
+    }
 }
