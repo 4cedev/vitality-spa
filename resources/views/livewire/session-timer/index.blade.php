@@ -108,7 +108,7 @@
     <section class="space-y-3">
         <flux:heading size="lg">Active services</flux:heading>
         <flux:text class="text-sm">
-            A session stays In Progress when its time is up, until it is completed from its transaction.
+            A session stays In Progress when its time is up, until you complete it.
         </flux:text>
 
         @if ($active->isEmpty())
@@ -179,7 +179,13 @@
                                     />
                                 </td>
                                 <td class="px-4 py-3">
-                                    <div class="flex justify-end">
+                                    <div class="flex justify-end gap-2">
+                                        <flux:button size="sm" variant="primary" icon="check"
+                                            wire:click="completeService({{ $detail->id }})"
+                                            wire:confirm="Mark {{ $detail->service->service_name }} for {{ $detail->transaction->primary_customer_name }} as completed? The end time will be recorded now. This cannot be undone."
+                                            wire:loading.attr="disabled" wire:target="completeService">
+                                            Complete Service
+                                        </flux:button>
                                         <flux:button size="sm" icon="eye" :href="route('transactions.show', $detail->transaction)">Open</flux:button>
                                     </div>
                                 </td>

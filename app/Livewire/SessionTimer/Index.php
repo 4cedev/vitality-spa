@@ -5,6 +5,7 @@ namespace App\Livewire\SessionTimer;
 use App\Actions\ChangeServiceStatus;
 use App\Enums\ServiceStatus;
 use App\Models\TransactionDetail;
+use App\Support\SessionClock;
 use Livewire\Component;
 
 class Index extends Component
@@ -22,6 +23,18 @@ class Index extends Component
 
     public function startService(int $detailId): void
     {
+        $this->changeTo($detailId, ServiceStatus::InProgress);
+    }
+
+    public function completeService(int $detailId): void
+    {
+        $this->changeTo($detailId, ServiceStatus::Completed);
+    }
+
+    // Both buttons go through the same shared action the transaction page uses,
+    // so the rules, locking and messages are identical on both screens.
+    private function changeTo(int $detailId, ServiceStatus $target): void
+    {
         $this->notice = null;
         $this->error = null;
 
@@ -33,8 +46,7 @@ class Index extends Component
             return;
         }
 
-        [$outcome, $detail, $message] = app(ChangeServiceStatus::class)
-            ->handle($transactionId, $detailId, ServiceStatus::InProgress);
+        [$outcome, $detail, $message] = app(ChangeServiceStatus::class)->handle($transactionId, $detailId, $target);
 
         if ($outcome !== 'changed') {
             $this->error = ChangeServiceStatus::errorFor($outcome, $message);
@@ -42,7 +54,11 @@ class Index extends Component
             return;
         }
 
-        $this->notice = ChangeServiceStatus::successMessage($detail, ServiceStatus::InProgress);
+        $this->notice = trim(
+            ChangeServiceStatus::successMessage($detail, $target)
+            .' '
+            .($target === ServiceStatus::Completed ? SessionClock::completionNote($detail) : '')
+        );
     }
 
     // Soonest to finish first; sessions with no countdown go last.

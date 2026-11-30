@@ -54,4 +54,38 @@ final class SessionClock
             'tone' => $remaining <= self::WARNING_SECONDS ? 'warn' : 'normal',
         ];
     }
+
+    /**
+     * A short sentence about how long a completed service really took, compared
+     * with the duration saved on its line.
+     */
+    public static function completionNote(TransactionDetail $detail): string
+    {
+        if (! $detail->started_at || ! $detail->ended_at) {
+            return '';
+        }
+
+        $actual = max(0, $detail->ended_at->getTimestamp() - $detail->started_at->getTimestamp());
+        $note = 'Took '.self::minutesText((int) round($actual / 60)).'.';
+
+        if (! $detail->hasTimer()) {
+            return $note;
+        }
+
+        $delta = $actual - ($detail->duration * 60);
+
+        // Within a minute of the plan counts as on time.
+        if (abs($delta) < 60) {
+            return $note.' Right on the planned '.self::minutesText($detail->duration).'.';
+        }
+
+        $difference = self::minutesText((int) round(abs($delta) / 60));
+
+        return $note.' '.$difference.($delta < 0 ? ' earlier than planned.' : ' later than planned.');
+    }
+
+    private static function minutesText(int $minutes): string
+    {
+        return $minutes === 1 ? '1 minute' : "{$minutes} minutes";
+    }
 }
