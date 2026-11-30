@@ -78,7 +78,10 @@
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-2">
                                         @unless ($detail->assigned_employee_id)
-                                            <span class="self-center text-xs text-amber-600 dark:text-amber-400">Assign an employee first</span>
+                                            <a href="{{ route('transactions.show', $detail->transaction) }}"
+                                               class="self-center text-xs text-amber-600 underline dark:text-amber-400">
+                                                Assign an employee first
+                                            </a>
                                         @endunless
 
                                         <flux:button size="sm" variant="primary" icon="play"

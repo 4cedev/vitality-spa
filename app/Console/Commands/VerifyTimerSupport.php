@@ -6,6 +6,7 @@ use App\Enums\ServiceStatus;
 use App\Models\TransactionDetail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
+use App\Models\ServiceTransaction;
 
 class VerifyTimerSupport extends Command
 {
@@ -147,6 +148,9 @@ class VerifyTimerSupport extends Command
                 ->where(fn ($query) => $query->whereNull('started_at')->orWhereNull('ended_at')),
             'Services that ended before they started' => TransactionDetail::query()->whereColumn('ended_at', '<', 'started_at'),
             'Pending services that already have a start time' => TransactionDetail::pending()->whereNotNull('started_at'),
+            'Paid transactions that still have pending or in-progress services' => ServiceTransaction::query()
+                ->where('payment_status', 'paid')
+                ->whereHas('details', fn ($query) => $query->whereIn('service_status', ['pending', 'in_progress'])),        
         ];
 
         foreach ($checks as $label => $query) {
