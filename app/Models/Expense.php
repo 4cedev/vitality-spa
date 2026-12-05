@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 
 class Expense extends Model
 {
@@ -42,8 +44,8 @@ class Expense extends Model
     protected function casts(): array
     {
         return [
-            'expense_date' => 'date',
-            'payment_date' => 'date',
+            'expense_date' => 'date:Y-m-d',
+            'payment_date' => 'date:Y-m-d',
             'amount' => 'decimal:2',
             'category' => ExpenseCategory::class,
             'payment_status' => PaymentStatus::class,
@@ -227,5 +229,46 @@ class Expense extends Model
     public function isVisibleTo(User $user): bool
     {
         return $user->isAdmin() || $this->recorded_by === $user->id;
+    }
+    
+    /**
+     * Expenses by the day the money was actually spent, inclusive at both ends.
+     * This is the date Reports should group spending by. Deleted expenses are
+     * excluded automatically.
+     */
+    public function scopeSpentBetween(Builder $query, CarbonInterface|string $from, CarbonInterface|string $to): Builder
+    {
+        return $query->whereBetween('expense_date', [
+            Carbon::parse($from)->format('Y-m-d'),
+            Carbon::parse($to)->format('Y-m-d'),
+        ]);
+    }
+
+    /**
+     * Paid expenses by the day the money was handed over, inclusive at both ends.
+     */
+    public function scopePaidBetween(Builder $query, CarbonInterface|string $from, CarbonInterface|string $to): Builder
+    {
+        return $query
+            ->where('payment_status', PaymentStatus::Paid->value)
+            ->whereBetween('payment_date', [
+                Carbon::parse($from)->format('Y-m-d'),
+                Carbon::parse($to)->format('Y-m-d'),
+            ]);
+    }
+
+    /**
+     * The total of any expense query in whole centavos, added up by the database so
+     * there are no rounding errors. Ordering is ignored, and deleted expenses are
+     * excluded automatically.
+     */
+    public static function sumCents(Builder $query): int
+    {
+        $cents = $query->toBase()
+            ->reorder()
+            ->selectRaw('COALESCE(SUM(ROUND(amount * 100)), 0) as cents')
+            ->value('cents');
+
+        return (int) round((float) $cents);
     }
 }

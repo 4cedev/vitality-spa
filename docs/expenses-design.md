@@ -42,3 +42,12 @@ Laundry, Utilities, Supplies, Rent, Repairs & Maintenance, Marketing, Transporta
 - Salary payments are recorded in the Salary module, not here. There is no "Salaries" category, so they are never counted twice.
 - Both dates are kept so Reports can total expenses by when they were incurred or when they were paid.
 - Deleted expenses are excluded from every list and total automatically.
+
+## How Reports should read expenses (verified in Task 7)
+
+- Spending by when it happened: `Expense::spentBetween($from, $to)` uses `expense_date`, inclusive at both ends.
+- Spending by when it was paid: `Expense::paidBetween($from, $to)` uses `payment_date` and only counts paid expenses.
+- Totals: `Expense::sumCents($query)` adds up any expense query in whole centavos. Convert with `/ 100` only when showing.
+- Deleted expenses are excluded from every query automatically, and paid or unpaid is `->paid()` or `->unpaid()`.
+- `visibleTo($user)` is only for Front Desk screens. Reports are Administrator-only and read all expenses.
+- Run `php artisan expenses:verify` before relying on the numbers.
