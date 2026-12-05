@@ -2,6 +2,9 @@
 
 <x-spa.layout :title="$expense->expense_id" :subtitle="$expense->category->label()">
     <div class="max-w-3xl space-y-6">
+        @if (session('status'))
+            <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
+        @endif
         <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:button icon="arrow-left" :href="route('expenses.index')">Back to Expenses</flux:button>
 
