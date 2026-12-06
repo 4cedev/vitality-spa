@@ -53,3 +53,11 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 
 - Dates use the date:Y-m-d cast, so SQLite and MySQL agree.
 - Run `php artisan transactions:recalculate` only before payroll is used. It will be changed to skip paid transactions in Task 3.
+
+## Built in Task 2
+
+- salary_records.employee_id is the employee's internal number, as in the project document. The EMP-001 code is `$salary->employee->employee_id`.
+- The ID, total commission, net salary, payment status, payment date and the users are not mass assignable. The model works out the net salary on every save.
+- Payment is recorded by a dedicated action in Task 7, not through a form field.
+- Whether a paid record's amounts can still be corrected is a Task 6 decision. For now the model only forbids setting a paid record back to unpaid and deleting it.
+- Service_transactions.paid_at is now indexed for the commission queries.

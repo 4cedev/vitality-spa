@@ -112,4 +112,9 @@ class Employee extends Model
             return 0;
         });
     }
+
+    public function salaryRecords(): HasMany
+    {
+        return $this->hasMany(SalaryRecord::class, 'employee_id')->orderByDesc('pay_period_start');
+    }
 }

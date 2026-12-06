@@ -96,4 +96,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Expense::class, 'recorded_by');
     }
+
+    public function preparedSalaryRecords(): HasMany
+    {
+        return $this->hasMany(SalaryRecord::class, 'prepared_by');
+    }
 }
