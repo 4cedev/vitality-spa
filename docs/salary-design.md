@@ -61,3 +61,13 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - Payment is recorded by a dedicated action in Task 7, not through a form field.
 - Whether a paid record's amounts can still be corrected is a Task 6 decision. For now the model only forbids setting a paid record back to unpaid and deleting it.
 - Service_transactions.paid_at is now indexed for the commission queries.
+
+## Built in Task 3: the calculator
+
+- `App\Support\SalaryCalculator::calculate(employee, start, end, basic, deductions, dailyAllowance, allowanceDays)` returns a `SalaryCalculation`. It only reads data.
+- Eligible services: completed, assigned to the employee (active or inactive), in a paid transaction whose paid_at is from the start of the first day to the end of the last day (app timezone).
+- Commission is the sum of the saved line commissions. The calculator also works out 30% of each net (half up) and reports differences through mismatchCount and isConsistent(). Task 4 refuses to prepare a salary that is not consistent.
+- Allowance is a daily rate times the number of days, entered by the owner (there is no attendance data). Days cannot exceed the days in the period.
+- Deductions cannot exceed the total earnings, so the net is never negative.
+- `SalaryCalculator::lines()` returns the services behind the commission for the breakdown.
+- `transactions:recalculate` now skips paid transactions, so the commissions behind a salary cannot change.
