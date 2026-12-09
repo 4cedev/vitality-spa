@@ -71,3 +71,13 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - Deductions cannot exceed the total earnings, so the net is never negative.
 - `SalaryCalculator::lines()` returns the services behind the commission for the breakdown.
 - `transactions:recalculate` now skips paid transactions, so the commissions behind a salary cannot change.
+
+## Built in Task 4: preparing a salary record
+
+- The Prepare Salary form is Administrator-only. Front Desk has no access to any Salary page.
+- The employee dropdown includes inactive employees. Basic salary is prefilled from the employee's latest record.
+- The period must have ended (its last day is before today). It cannot be longer than 366 days.
+- The review on screen is a preview. Saving recalculates everything in a database transaction with the employee row locked, so the amounts never come from the browser and overlapping periods cannot be created at the same instant.
+- A salary cannot be prepared when any eligible service has a commission that is not 30% of its net amount.
+- The allowance is saved as one amount, and its rate and days are added to the notes automatically.
+- Salary records are created unpaid. Payment is recorded in Task 7.

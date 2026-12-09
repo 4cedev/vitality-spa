@@ -5,6 +5,7 @@ use App\Models\Employee;
 use App\Models\Service;
 use App\Models\ServiceTransaction;
 use App\Models\Expense;
+use App\Models\SalaryRecord;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -37,6 +38,12 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::get('expenses/{expense}/edit', fn (Expense $expense) => view('expenses.edit', ['expense' => $expense]))
         ->where('expense', 'EXP-[0-9]+')
         ->name('expenses.edit');
+
+    Route::get('salaries', fn () => view('salaries.index', [
+        'recent' => SalaryRecord::with('employee')->latest('id')->limit(10)->get(),
+    ]))->name('salaries.index');
+
+    Route::view('salaries/create', 'salaries.create')->name('salaries.create');
 });
 
 Route::middleware('auth')->group(function () {
