@@ -39,9 +39,11 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
         ->where('expense', 'EXP-[0-9]+')
         ->name('expenses.edit');
 
-    Route::get('salaries', fn () => view('salaries.index', [
-        'recent' => SalaryRecord::with('employee')->latest('id')->limit(10)->get(),
-    ]))->name('salaries.index');
+    Route::view('salaries', 'salaries.index')->name('salaries.index');
+
+    Route::get('salaries/{salary}', fn (SalaryRecord $salary) => view('salaries.show', ['salary' => $salary]))
+        ->where('salary', 'SAL-[0-9]+')
+        ->name('salaries.show');
 
     Route::view('salaries/create', 'salaries.create')->name('salaries.create');
 });

@@ -81,3 +81,11 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - A salary cannot be prepared when any eligible service has a commission that is not 30% of its net amount.
 - The allowance is saved as one amount, and its rate and days are added to the notes automatically.
 - Salary records are created unpaid. Payment is recorded in Task 7.
+
+## Built in Task 5: list and details
+
+- The Salary Records list shows employee, period, basic, commission, allowance, deductions, net and payment status, newest pay period first, 15 per page.
+- The details page shows the full breakdown and record information, and the services behind the commission, recomputed from the saved transactions (up to 100 shown).
+- A warning appears on the details page if those services no longer add up to the saved commission. The saved figure is always the one that counts.
+- Both pages are Administrator-only, and deleted records return 404.
+- Edit and delete are added in Task 6, and payment in Task 7. Search and filters are Task 8.
