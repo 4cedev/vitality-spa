@@ -23,8 +23,19 @@
 
 <x-spa.layout :title="$salary->salary_id" :subtitle="$salary->employee->full_name">
     <div class="max-w-4xl space-y-6">
-        <div>
+        @if (session('status'))
+            <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
+        @endif
+        @if (session('error'))
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="session('error')" />
+        @endif
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:button icon="arrow-left" :href="route('salaries.index')">Back to Salary Records</flux:button>
+
+            @unless ($salary->isPaid())
+                <flux:button variant="primary" icon="pencil-square" :href="route('salaries.edit', $salary)">Edit</flux:button>
+            @endunless
         </div>
 
         @unless ($matches)

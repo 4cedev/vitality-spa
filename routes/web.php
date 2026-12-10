@@ -46,6 +46,16 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
         ->name('salaries.show');
 
     Route::view('salaries/create', 'salaries.create')->name('salaries.create');
+
+    Route::get('salaries/{salary}/edit', function (SalaryRecord $salary) {
+        // A paid record is locked, so there is nothing to edit.
+        if ($salary->isPaid()) {
+            return redirect()->route('salaries.show', $salary)
+                ->with('error', 'A paid salary record cannot be changed.');
+        }
+
+        return view('salaries.edit', ['salary' => $salary]);
+    })->where('salary', 'SAL-[0-9]+')->name('salaries.edit');
 });
 
 Route::middleware('auth')->group(function () {

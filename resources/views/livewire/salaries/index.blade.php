@@ -54,8 +54,12 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">
-                                <div class="flex justify-end">
+                                <div class="flex justify-end gap-2">
                                     <flux:button size="sm" icon="eye" :href="route('salaries.show', $record)">View</flux:button>
+
+                                    @unless ($record->isPaid())
+                                        <flux:button size="sm" icon="pencil-square" :href="route('salaries.edit', $record)">Edit</flux:button>
+                                    @endunless
                                 </div>
                             </td>
                         </tr>

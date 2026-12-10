@@ -27,6 +27,8 @@ class SalaryRecord extends Model
     public const MAX_PERIOD_DAYS = 366;
     public const EARLIEST_DATE = '2000-01-01';
 
+    public const ALLOWANCE_NOTE_PATTERN = '/^Allowance: ₱([\d,]+\.\d{2}) × (\d+) days?\.(?: |$)/u';
+
     protected $table = 'salary_records';
 
     // The ID, total commission, net salary, payment fields and the users are set by the
@@ -198,6 +200,13 @@ class SalaryRecord extends Model
             throw new \DomainException('A paid salary record cannot be set back to unpaid.');
         }
 
+        // Once paid, nothing about what was paid can change.
+        if ($this->exists
+            && $this->getRawOriginal('payment_status') === PaymentStatus::Paid->value
+            && $this->isDirty(['employee_id', 'pay_period_start', 'pay_period_end', 'basic_salary', 'total_commission', 'allowance', 'deductions', 'net_salary', 'notes'])) {
+            throw new \DomainException('A paid salary record cannot be changed.');
+        }
+
         if (blank($this->employee_id)) {
             throw new \DomainException('The employee is required.');
         }
@@ -322,5 +331,35 @@ class SalaryRecord extends Model
     public function forceDelete()
     {
         throw new \DomainException('Salary records are never permanently removed.');
+    }
+
+    /**
+     * The line written into the notes when an allowance is given, for example
+     * "Allowance: ₱150.00 × 10 days."
+     */
+    public static function allowanceNote(int $rateCents, int $days): string
+    {
+        return 'Allowance: ₱'.number_format($rateCents / 100, 2).' × '.$days.' '.Str::plural('day', $days).'.';
+    }
+
+    /**
+     * Splits the notes into the automatic allowance line and what the owner typed.
+     *
+     * @return array{rate: int, days: int, user_notes: string, parsed: bool}
+     */
+    public function splitNotes(): array
+    {
+        $notes = (string) $this->notes;
+
+        if (preg_match(self::ALLOWANCE_NOTE_PATTERN, $notes, $found)) {
+            return [
+                'rate' => Money::cents(str_replace(',', '', $found[1])),
+                'days' => (int) $found[2],
+                'user_notes' => trim(substr($notes, strlen($found[0]))),
+                'parsed' => true,
+            ];
+        }
+
+        return ['rate' => 0, 'days' => 0, 'user_notes' => trim($notes), 'parsed' => false];
     }
 }

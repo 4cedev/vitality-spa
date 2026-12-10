@@ -274,9 +274,7 @@ class Create extends Component
             }
 
             $notes = collect([
-                $calc->allowanceCents > 0
-                    ? 'Allowance: ₱'.number_format($calc->dailyAllowanceCents / 100, 2).' × '.$calc->allowanceDays.' '.Str::plural('day', $calc->allowanceDays).'.'
-                    : null,
+                $calc->allowanceCents > 0 ? SalaryRecord::allowanceNote($calc->dailyAllowanceCents, $calc->allowanceDays) : null,
                 $this->notes !== '' ? $this->notes : null,
             ])->filter()->implode(' ');
 

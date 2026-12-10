@@ -89,3 +89,12 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - A warning appears on the details page if those services no longer add up to the saved commission. The saved figure is always the one that counts.
 - Both pages are Administrator-only, and deleted records return 404.
 - Edit and delete are added in Task 6, and payment in Task 7. Search and filters are Task 8.
+
+## Built in Task 6: corrections
+
+- An unpaid record can be edited: basic salary, allowance (daily rate and days), deductions and notes. The employee, pay period, Salary ID and preparer cannot change. To fix a wrong period, delete the unpaid record and prepare it again.
+- Saving recalculates the commission and net salary on the server from the saved transactions, and tells the owner when the commission changed.
+- A paid record cannot be changed at all. The model refuses any change to its employee, period, amounts or notes, and the edit page sends the admin back to the details with a message. Paid records can never be deleted.
+- Unpaid records can be deleted by the Administrator only (hidden, with who deleted it). Their Salary ID is never reused, and the period can be prepared again.
+- An edit based on a form that is out of date (changed, paid or deleted elsewhere) is refused instead of overwriting.
+- The allowance note is written and read by `SalaryRecord::allowanceNote()` and `splitNotes()`, so the Prepare and Edit forms always agree.
