@@ -1,6 +1,7 @@
 @php
     $current = $this->currentReport;
     $meta = \App\Livewire\Reports\Index::REPORTS[$current];
+    $range = $this->range;
 @endphp
 
 <div class="space-y-6">
@@ -11,16 +12,21 @@
         @endforeach
     </nav>
 
-    {{-- The filter area shared by every report. The date filters are added in the next step. --}}
-    <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-        <flux:text class="text-sm">Date filters are added in the next step. They will apply to every report on this page.</flux:text>
-    </div>
+    {{-- The period shared by every report --}}
+    <x-reports.date-filter :range="$range" />
 
     <x-reports.section :title="$meta['title']" :description="$meta['description']" :basis="$meta['basis']">
-        <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
-            <flux:icon name="chart-bar" class="mx-auto mb-3 size-10 text-zinc-400" />
-            <flux:heading size="lg">{{ $meta['title'] }} is coming next</flux:heading>
-            <flux:text class="mt-1">This report is built in Task {{ $meta['built_in'] }}.</flux:text>
-        </div>
+        @if ($current === 'income')
+            @if ($range->isValid())
+                {{-- A new period starts a new report, so its paging starts from page 1 --}}
+                <livewire:reports.income :from="$range->from" :to="$range->to" :key="'income-'.$range->from.'-'.$range->to" />
+            @endif
+        @else
+            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
+                <flux:icon name="chart-bar" class="mx-auto mb-3 size-10 text-zinc-400" />
+                <flux:heading size="lg">{{ $meta['title'] }} is coming next</flux:heading>
+                <flux:text class="mt-1">This report is built in Task {{ $meta['built_in'] }}.</flux:text>
+            </div>
+        @endif
     </x-reports.section>
 </div>

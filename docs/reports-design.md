@@ -33,3 +33,12 @@ From and To dates, both days included (start of the first day to the end of the 
 - Amounts are DECIMAL(10,2), added up in whole centavos by the database, and shown as ₱1,234.50.
 - Run salary:verify, expenses:verify and timer:verify before relying on the numbers.
 - There are no refunds or voids, so income is never reversed.
+
+## Built in Tasks 3 and 4
+
+- `App\Support\ReportRange` is the one place where a report period is worked out and checked: presets Today, This Week (Monday to Sunday), This Month (default) and Custom Range. Custom needs two real dates between 2000 and 2099 with the start not after the end. Both end days are included.
+- The shared date filter is `<x-reports.date-filter>` on the Reports page. The period is kept in the address (?preset=, &from=, &to=) and applies to every report tab.
+- The income report (`App\Livewire\Reports\Income`, queries in `App\Support\IncomeReport`) counts paid transactions by paid_at: sales, discounts and net income from the transactions, and services performed and commission from their completed service lines. It breaks the results down by category, service and employee, and lists the transactions and the individual service lines (15 per page).
+- The report checks that the service lines add up to the transaction totals, and warns if they do not.
+- Completed work in unpaid transactions is shown as information only, as of now.
+- Run `salary:verify`, `expenses:verify` and `timer:verify` before relying on the numbers.

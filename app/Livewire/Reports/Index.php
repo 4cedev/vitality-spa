@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Reports;
 
+use App\Support\ReportRange;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -44,10 +45,44 @@ class Index extends Component
     #[Url(as: 'report', except: 'income')]
     public string $report = 'income';
 
+    #[Url(as: 'preset', except: 'this_month')]
+    public string $preset = ReportRange::DEFAULT_PRESET;
+
+    #[Url(as: 'from', except: '')]
+    public string $dateFrom = '';
+
+    #[Url(as: 'to', except: '')]
+    public string $dateTo = '';
+
     // Reports are Administrator-only. Runs on every request to this component.
     public function boot(): void
     {
         Gate::authorize('admin');
+    }
+
+    public function setPreset(string $preset): void
+    {
+        if (! array_key_exists($preset, ReportRange::PRESETS)) {
+            return;
+        }
+
+        if ($preset === 'custom') {
+            // Start the custom range from the period that is on screen now.
+            if ($this->preset !== 'custom') {
+                $current = ReportRange::resolve($this->preset, $this->dateFrom, $this->dateTo);
+
+                if ($current->isValid()) {
+                    $this->dateFrom = $current->from;
+                    $this->dateTo = $current->to;
+                }
+            }
+        } else {
+            // A preset works out its own dates.
+            $this->dateFrom = '';
+            $this->dateTo = '';
+        }
+
+        $this->preset = $preset;
     }
 
     // Anything unknown in the page address falls back to the first report.
@@ -55,6 +90,13 @@ class Index extends Component
     public function currentReport(): string
     {
         return array_key_exists($this->report, self::REPORTS) ? $this->report : 'income';
+    }
+
+    // The one period shared by every report.
+    #[Computed]
+    public function range(): ReportRange
+    {
+        return ReportRange::resolve($this->preset, $this->dateFrom, $this->dateTo);
     }
 
     public function render()

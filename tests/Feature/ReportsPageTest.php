@@ -62,12 +62,16 @@ test('each tab shows its own title, description and date basis', function () {
     $admin = User::factory()->admin()->create();
 
     foreach (ReportsPage::REPORTS as $key => $report) {
-        Livewire::actingAs($admin)->test(ReportsPage::class)
+        $page = Livewire::actingAs($admin)->test(ReportsPage::class)
             ->set('report', $key)
             ->assertSee($report['title'])
             ->assertSee($report['description'])
-            ->assertSee($report['basis'])
-            ->assertSee('This report is built in Task '.$report['built_in']);
+            ->assertSee($report['basis']);
+
+        // The income report is built; the other three are placeholders for now.
+        if ($key !== 'income') {
+            $page->assertSee('This report is built in Task '.$report['built_in']);
+        }
     }
 });
 
@@ -111,13 +115,17 @@ test('the selected tab is kept in the page address', function () {
     $this->actingAs($admin)->get('/reports?report=summary')->assertOk()->assertSee('Financial Summary Report');
 });
 
-test('the shared filter area is on every report', function () {
+test('the shared date filter is on every report', function () {
     $admin = User::factory()->admin()->create();
 
     foreach (array_keys(ReportsPage::REPORTS) as $key) {
         Livewire::actingAs($admin)->test(ReportsPage::class)
             ->set('report', $key)
-            ->assertSee('Date filters are added in the next step');
+            ->assertSee('Today')
+            ->assertSee('This Week')
+            ->assertSee('This Month')
+            ->assertSee('Custom Range')
+            ->assertSee('Showing');
     }
 });
 

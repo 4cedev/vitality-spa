@@ -13,6 +13,9 @@ use Illuminate\Support\Str;
 use App\Enums\ServiceStatus;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class ServiceTransaction extends Model
 {
@@ -219,5 +222,25 @@ class ServiceTransaction extends Model
         });
 
         $this->refresh();
+    }
+
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->where('payment_status', PaymentStatus::Paid->value);
+    }
+
+    /**
+     * Paid transactions whose payment time falls from the start of $from to the end
+     * of $to (both days included, app timezone). This is the date Reports and Salary
+     * count income and commission by.
+     */
+    public function scopePaidBetween(Builder $query, CarbonInterface|string $from, CarbonInterface|string $to): Builder
+    {
+        return $query
+            ->where('payment_status', PaymentStatus::Paid->value)
+            ->whereBetween('paid_at', [
+                Carbon::parse($from)->format('Y-m-d').' 00:00:00',
+                Carbon::parse($to)->format('Y-m-d').' 23:59:59',
+            ]);
     }
 }
