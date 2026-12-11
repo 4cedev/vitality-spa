@@ -17,12 +17,46 @@
     @endif
 
     <div class="flex items-center justify-between gap-4">
-        <flux:text>{{ $this->totalRecords }} {{ Str::plural('salary record', $this->totalRecords) }}</flux:text>
+        <flux:text>
+            @if ($this->filtersActive)
+                Showing {{ $this->stats['all']['count'] }} of {{ $this->totalRecords }} {{ Str::plural('salary record', $this->totalRecords) }}
+            @else
+                {{ $this->totalRecords }} {{ Str::plural('salary record', $this->totalRecords) }}
+            @endif
+        </flux:text>
 
         <flux:button variant="primary" icon="plus" :href="route('salaries.create')">Prepare salary</flux:button>
     </div>
 
     @if ($this->totalRecords > 0)
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="w-full sm:w-80">
+                <flux:input
+                    wire:model.live.debounce.300ms="search"
+                    icon="magnifying-glass"
+                    placeholder="Search by employee name, ID or Salary ID"
+                    aria-label="Search salary records"
+                />
+            </div>
+
+            <div class="w-full sm:w-44">
+                <flux:input wire:model.live="dateFrom" type="date" label="Pay period from" aria-label="Pay period from" />
+            </div>
+
+            <div class="w-full sm:w-44">
+                <flux:input wire:model.live="dateTo" type="date" label="Pay period to" aria-label="Pay period to" />
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <flux:button size="sm" wire:click="quickRange('this_month')">This month</flux:button>
+            <flux:button size="sm" wire:click="quickRange('last_month')">Last month</flux:button>
+
+            @if ($this->filtersActive)
+                <flux:button size="sm" icon="x-mark" wire:click="resetFilters">Reset</flux:button>
+            @endif
+        </div>
+
         <div class="flex flex-wrap items-center gap-2">
             @foreach (['unpaid' => 'Unpaid', 'paid' => 'Paid', 'all' => 'All'] as $key => $label)
                 <flux:button size="sm" :variant="$current === $key ? 'primary' : 'filled'"
@@ -33,6 +67,11 @@
         </div>
     @endif
 
+    @if ($this->dateRangeInvalid)
+        <flux:callout variant="warning" icon="exclamation-triangle"
+            heading="The From date is later than the To date, so no salary records can match." />
+    @endif
+
     @if ($this->records->isEmpty())
         @if ($this->totalRecords === 0)
             <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
@@ -40,6 +79,13 @@
                 <flux:heading size="lg">No salary records yet</flux:heading>
                 <flux:text class="mt-1">Prepare a salary once an employee's pay period has ended.</flux:text>
                 <flux:button variant="primary" icon="plus" class="mt-4" :href="route('salaries.create')">Prepare salary</flux:button>
+            </div>
+        @elseif ($this->filtersActive)
+            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
+                <flux:icon name="magnifying-glass" class="mx-auto mb-3 size-10 text-zinc-400" />
+                <flux:heading size="lg">No matching salary records</flux:heading>
+                <flux:text class="mt-1">Try a different name, ID or pay period, or check the other tabs.</flux:text>
+                <flux:button class="mt-4" icon="x-mark" wire:click="resetFilters">Reset search and dates</flux:button>
             </div>
         @elseif ($current === 'unpaid')
             <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
