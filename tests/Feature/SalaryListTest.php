@@ -159,7 +159,7 @@ test('a paid record shows its payment date and an unpaid one does not', function
     SalaryRecord::factory()->paid()->forPeriod('2026-10-01', '2026-10-15')->create(['employee_id' => Employee::factory()->create(['full_name' => 'Paid Person'])->id]);
     SalaryRecord::factory()->forPeriod('2026-11-01', '2026-11-15')->create(['employee_id' => Employee::factory()->create(['full_name' => 'Unpaid Person'])->id]);
 
-    $this->actingAs($admin)->get('/salaries')
+    $this->actingAs($admin)->get('/salaries?tab=all')
         ->assertSee('Paid Person')
         ->assertSee('Unpaid Person')
         ->assertSee('Paid')
@@ -325,7 +325,7 @@ test('a paid record shows its payment date and who received the payment', functi
     $this->actingAs($admin)->get(route('salaries.show', $record))
         ->assertSee('Paid')
         ->assertSee('December 6, 2026')
-        ->assertSee('Payment received by')
+        ->assertSee('Payment recorded by')
         ->assertSee('Payer Person')
         ->assertDontSee('Not paid yet');
 });

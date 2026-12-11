@@ -1,3 +1,16 @@
+@php
+    $current = $this->currentTab;
+    $stat = $this->stats[$current];
+    $recordsText = $stat['count'].' '.Str::plural('record', $stat['count']);
+    $amount = '₱'.number_format($stat['cents'] / 100, 2);
+
+    $summary = match ($current) {
+        'unpaid' => "{$amount} still to pay across {$recordsText}",
+        'paid' => "{$amount} paid across {$recordsText}",
+        default => "{$amount} net salary across {$recordsText}",
+    };
+@endphp
+
 <div class="space-y-6">
     @if (session('status'))
         <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
@@ -9,13 +22,38 @@
         <flux:button variant="primary" icon="plus" :href="route('salaries.create')">Prepare salary</flux:button>
     </div>
 
-    @if ($this->records->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
-            <flux:icon name="banknotes" class="mx-auto mb-3 size-10 text-zinc-400" />
-            <flux:heading size="lg">No salary records yet</flux:heading>
-            <flux:text class="mt-1">Prepare a salary once an employee's pay period has ended.</flux:text>
-            <flux:button variant="primary" icon="plus" class="mt-4" :href="route('salaries.create')">Prepare salary</flux:button>
+    @if ($this->totalRecords > 0)
+        <div class="flex flex-wrap items-center gap-2">
+            @foreach (['unpaid' => 'Unpaid', 'paid' => 'Paid', 'all' => 'All'] as $key => $label)
+                <flux:button size="sm" :variant="$current === $key ? 'primary' : 'filled'"
+                    wire:click="$set('tab', '{{ $key }}')">{{ $label }} ({{ $this->stats[$key]['count'] }})</flux:button>
+            @endforeach
+
+            <flux:text class="ml-2 text-sm">{{ $summary }}</flux:text>
         </div>
+    @endif
+
+    @if ($this->records->isEmpty())
+        @if ($this->totalRecords === 0)
+            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
+                <flux:icon name="banknotes" class="mx-auto mb-3 size-10 text-zinc-400" />
+                <flux:heading size="lg">No salary records yet</flux:heading>
+                <flux:text class="mt-1">Prepare a salary once an employee's pay period has ended.</flux:text>
+                <flux:button variant="primary" icon="plus" class="mt-4" :href="route('salaries.create')">Prepare salary</flux:button>
+            </div>
+        @elseif ($current === 'unpaid')
+            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
+                <flux:icon name="check-circle" class="mx-auto mb-3 size-10 text-zinc-400" />
+                <flux:heading size="lg">No unpaid salary records</flux:heading>
+                <flux:text class="mt-1">Every prepared salary has been paid.</flux:text>
+            </div>
+        @else
+            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
+                <flux:icon name="banknotes" class="mx-auto mb-3 size-10 text-zinc-400" />
+                <flux:heading size="lg">No paid salary records yet</flux:heading>
+                <flux:text class="mt-1">Paid salaries appear here once a payment is recorded.</flux:text>
+            </div>
+        @endif
     @else
         <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
             <table class="w-full text-sm">
@@ -59,6 +97,7 @@
 
                                     @unless ($record->isPaid())
                                         <flux:button size="sm" icon="pencil-square" :href="route('salaries.edit', $record)">Edit</flux:button>
+                                        <flux:button size="sm" variant="primary" icon="banknotes" :href="route('salaries.show', $record).'#payment'">Pay</flux:button>
                                     @endunless
                                 </div>
                             </td>

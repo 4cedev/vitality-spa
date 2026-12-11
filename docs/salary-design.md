@@ -98,3 +98,11 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - Unpaid records can be deleted by the Administrator only (hidden, with who deleted it). Their Salary ID is never reused, and the period can be prepared again.
 - An edit based on a form that is out of date (changed, paid or deleted elsewhere) is refused instead of overwriting.
 - The allowance note is written and read by `SalaryRecord::allowanceNote()` and `splitNotes()`, so the Prepare and Edit forms always agree.
+
+## Built in Task 7: payment recording
+
+- The Payment panel on the details page marks an unpaid record as paid, with a payment date (default today, not in the future, not before the pay period starts) and the user who recorded it.
+- The amounts and notes never change when paying. A paid record is locked for good: no edits, no deletion, no setting back to unpaid. There is no void feature.
+- Recording a payment locks the row and refuses if the record was changed after the panel was opened (last-updated time or net salary), if it was already paid, or if the saved commission no longer matches the paid transactions in its period (or breaks the 30% rule). Edit the record to refresh it first.
+- The Salary list has Unpaid (default), Paid and All tabs with counts and totals, kept in the page address (?tab=). The Pay button on an unpaid row opens its payment panel.
+- Salary is Administrator-only throughout.

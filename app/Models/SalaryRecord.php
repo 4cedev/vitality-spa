@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Support\SalaryCalculator;
 
 class SalaryRecord extends Model
 {
@@ -361,5 +362,70 @@ class SalaryRecord extends Model
         }
 
         return ['rate' => 0, 'days' => 0, 'user_notes' => trim($notes), 'parsed' => false];
+    }
+
+    /**
+     * Why this record cannot be paid yet, or null if it can.
+     */
+    public function paymentBlocker(): ?string
+    {
+        if ($this->isPaid()) {
+            return 'This salary record is already paid.';
+        }
+
+        try {
+            $calc = SalaryCalculator::calculate($this->employee_id, $this->pay_period_start, $this->pay_period_end, 0);
+        } catch (\DomainException) {
+            return 'The pay period of this record is not valid.';
+        }
+
+        if (! $calc->isConsistent()) {
+            return 'Some service commissions do not match the 30% rule, so payment cannot be recorded until they are corrected.';
+        }
+
+        if ($calc->commissionCents !== Money::cents($this->total_commission)) {
+            return 'The commission saved on this record no longer matches the paid transactions in its pay period. Edit the record to refresh it before recording payment.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Records the payment. $expectedNet and $expectedVersion are what the person
+     * reviewed on screen: if the record changed since, payment is refused.
+     * Throws a DomainException with a readable message if payment is not possible.
+     */
+    public function recordPayment(User $payer, string $paymentDate, string|int|float $expectedNet, string $expectedVersion): void
+    {
+        DB::transaction(function () use ($payer, $paymentDate, $expectedNet, $expectedVersion) {
+            // Lock the row so two people cannot record the payment at once.
+            $locked = static::query()->lockForUpdate()->find($this->id);
+
+            if (! $locked) {
+                throw new \DomainException('That salary record no longer exists.');
+            }
+
+            if ($locked->isPaid()) {
+                throw new \DomainException('This salary record is already paid.');
+            }
+
+            if ($locked->updated_at->format('Y-m-d H:i:s') !== $expectedVersion
+                || Money::cents($locked->net_salary) !== Money::cents($expectedNet)) {
+                throw new \DomainException('This salary record was changed after you opened it. Reload the page and review the latest figures before recording payment.');
+            }
+
+            if ($problem = $locked->paymentBlocker()) {
+                throw new \DomainException($problem);
+            }
+
+            // The model checks the date and that someone is recorded as the payer.
+            $locked->forceFill([
+                'payment_status' => PaymentStatus::Paid->value,
+                'payment_date' => $paymentDate,
+                'paid_by' => $payer->id,
+            ])->save();
+        });
+
+        $this->refresh();
     }
 }

@@ -75,6 +75,8 @@
             </dl>
         </div>
 
+        <livewire:salaries.payment :record="$salary" />
+
         <div class="rounded-xl border border-zinc-200 p-6 dark:border-zinc-700">
             <flux:heading size="lg" class="mb-4">Record information</flux:heading>
 
@@ -111,7 +113,7 @@
                     </dd>
                 </div>
                 <div>
-                    <dt class="text-zinc-500">Payment received by</dt>
+                    <dt class="text-zinc-500">Payment recorded by</dt>
                     <dd class="mt-1">
                         @if ($salary->payer)
                             {{ $salary->payer->name }}
