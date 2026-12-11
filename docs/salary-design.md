@@ -106,3 +106,9 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - Recording a payment locks the row and refuses if the record was changed after the panel was opened (last-updated time or net salary), if it was already paid, or if the saved commission no longer matches the paid transactions in its period (or breaks the 30% rule). Edit the record to refresh it first.
 - The Salary list has Unpaid (default), Paid and All tabs with counts and totals, kept in the page address (?tab=). The Pay button on an unpaid row opens its payment panel.
 - Salary is Administrator-only throughout.
+
+## Built in Task 2: the Reports page
+
+- /reports (route name reports.index, Administrator only) has four tabs: Service & Income, Expenses, Salary and Financial Summary. The tab is kept in the page address (?report=).
+- Every report uses <x-reports.section> for its title, description, date basis and results. The date filters are shared by all four reports and sit above the results (Task 3).
+- The report definitions (label, title, description, date basis) live in `App\Livewire\Reports\Index::REPORTS`.

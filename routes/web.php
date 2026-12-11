@@ -56,6 +56,8 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
 
         return view('salaries.edit', ['salary' => $salary]);
     })->where('salary', 'SAL-[0-9]+')->name('salaries.edit');
+
+    Route::view('reports', 'reports.index')->name('reports.index');
 });
 
 Route::middleware('auth')->group(function () {
