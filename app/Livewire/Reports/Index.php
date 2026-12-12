@@ -23,14 +23,14 @@ class Index extends Component
             'label' => 'Expenses',
             'title' => 'Expense Report',
             'description' => 'Business expenses, paid and unpaid, by category.',
-            'basis' => 'Counted by the expense date, the day the money was spent, with the payment status shown for each.',
+            'basis' => 'Counted by the expense date, the day the money was spent, or by the payment date. Choose below.',
             'built_in' => 5,
         ],
         'salary' => [
             'label' => 'Salary',
             'title' => 'Salary Report',
             'description' => 'Employee salary records and what has been paid.',
-            'basis' => 'Shows the salary records whose pay period overlaps the selected dates, with paid and unpaid amounts.',
+            'basis' => 'Shows salary records whose pay period overlaps the selected dates, or paid records by payment date. Choose below.',
             'built_in' => 6,
         ],
         'summary' => [

@@ -42,3 +42,11 @@ From and To dates, both days included (start of the first day to the end of the 
 - The report checks that the service lines add up to the transaction totals, and warns if they do not.
 - Completed work in unpaid transactions is shown as information only, as of now.
 - Run `salary:verify`, `expenses:verify` and `timer:verify` before relying on the numbers.
+
+## Built in Tasks 5 and 6
+
+- The Expense Report (`App\Livewire\Reports\Expenses`, queries in `App\Support\ExpenseReport`) counts expenses either by the expense date (default: includes paid and unpaid) or by the payment date (paid only, so unpaid never appears). It shows total, paid and unpaid with counts, a category breakdown with paid and unpaid per category, and the individual expenses with their payment status and payment date. It always covers every expense (Administrator only).
+- In the payment date view, what is still owed for expenses spent in the period is shown as an information line, never mixed into the paid total.
+- The Salary Report (`App\Livewire\Reports\Salary`, queries in `App\Support\SalaryReport`) finds salary records either by pay period (records whose period overlaps the dates, default) or by payment date (paid records only). It shows total, paid and unpaid net salary, the basic, commission, allowance and deduction totals, and the individual records. Figures come from the saved records and are never recalculated from transactions.
+- The Salary Report warns if the saved net salaries ever do not equal basic + commission + allowance - deductions.
+- Both reports share the period chosen in the Reports page filter, are Administrator-only, exclude deleted records, and add amounts up in whole centavos in the database.

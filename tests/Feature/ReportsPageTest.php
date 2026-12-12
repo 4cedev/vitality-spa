@@ -68,8 +68,8 @@ test('each tab shows its own title, description and date basis', function () {
             ->assertSee($report['description'])
             ->assertSee($report['basis']);
 
-        // The income report is built; the other three are placeholders for now.
-        if ($key !== 'income') {
+        // The income, expense and salary reports are built; the summary is a placeholder for now.
+        if ($key === 'summary') {
             $page->assertSee('This report is built in Task '.$report['built_in']);
         }
     }
