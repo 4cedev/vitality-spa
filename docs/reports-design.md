@@ -50,3 +50,13 @@ From and To dates, both days included (start of the first day to the end of the 
 - The Salary Report (`App\Livewire\Reports\Salary`, queries in `App\Support\SalaryReport`) finds salary records either by pay period (records whose period overlaps the dates, default) or by payment date (paid records only). It shows total, paid and unpaid net salary, the basic, commission, allowance and deduction totals, and the individual records. Figures come from the saved records and are never recalculated from transactions.
 - The Salary Report warns if the saved net salaries ever do not equal basic + commission + allowance - deductions.
 - Both reports share the period chosen in the Reports page filter, are Administrator-only, exclude deleted records, and add amounts up in whole centavos in the database.
+
+## Built in Task 7: the Financial Summary
+
+- `App\Support\FinancialSummary` (shown by `App\Livewire\Reports\Summary`) is a cash view: Financial balance = service income - paid expenses - paid salaries for the period. It is not a profit and loss statement, and the screen says so. The balance is never called profit.
+- Service income: net amount of paid transactions by paid_at (the same figure as the Income report). Paid expenses: expenses with status paid by their payment_date. Paid salaries: salary records with status paid by their payment_date. Each reuses the matching report class, so the summary cannot disagree with the other tabs.
+- Unpaid expenses, unpaid salary records and completed work waiting for payment are shown for information and are never in the balance.
+- Commission is part of the paid salary and is never deducted a second time. It is shown as a component of the paid salaries.
+- Nothing is counted twice: income, expenses and salaries come from three different tables, and each row has a single payment date, so it falls into exactly one period.
+- When the period includes today, the screen warns that salaries are prepared after a pay period ends, so recent periods can look better than they will once those salaries are paid.
+- Administrator only. Deleted records are never counted.

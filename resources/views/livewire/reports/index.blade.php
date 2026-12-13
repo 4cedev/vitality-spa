@@ -25,11 +25,7 @@
             @elseif ($current === 'salary')
                 <livewire:reports.salary :from="$range->from" :to="$range->to" :key="'salary-'.$range->from.'-'.$range->to" />
             @else
-                <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-600">
-                    <flux:icon name="chart-bar" class="mx-auto mb-3 size-10 text-zinc-400" />
-                    <flux:heading size="lg">{{ $meta['title'] }} is coming next</flux:heading>
-                    <flux:text class="mt-1">This report is built in Task {{ $meta['built_in'] }}.</flux:text>
-                </div>
+                <livewire:reports.summary :from="$range->from" :to="$range->to" :key="'summary-'.$range->from.'-'.$range->to" />
             @endif
         @endif
     </x-reports.section>

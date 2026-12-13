@@ -62,16 +62,12 @@ test('each tab shows its own title, description and date basis', function () {
     $admin = User::factory()->admin()->create();
 
     foreach (ReportsPage::REPORTS as $key => $report) {
-        $page = Livewire::actingAs($admin)->test(ReportsPage::class)
+        Livewire::actingAs($admin)->test(ReportsPage::class)
             ->set('report', $key)
             ->assertSee($report['title'])
             ->assertSee($report['description'])
-            ->assertSee($report['basis']);
-
-        // The income, expense and salary reports are built; the summary is a placeholder for now.
-        if ($key === 'summary') {
-            $page->assertSee('This report is built in Task '.$report['built_in']);
-        }
+            ->assertSee($report['basis'])
+            ->assertDontSee('is coming next');
     }
 });
 
