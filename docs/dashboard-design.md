@@ -32,3 +32,10 @@
 
 ## To build
 - A DashboardStats support class. Indexes on service_transactions.scheduled_at (Task 3) and transaction_details (service_status, ended_at) (Task 4).
+
+## Built in Task 2: the page and layout
+
+- /dashboard shows `App\Livewire\Dashboard\Index` inside the shared `x-spa.layout`. Sections: welcome line, Business overview, Service activity, Recent transactions and (Administrator only) Financial overview, with placeholders for the figures that arrive in Tasks 3 to 6.
+- Front Desk never receives the income card or the financial overview, they are not rendered at all. Recent transactions then use the full width.
+- The cards and activity groups are defined in the component constants OVERVIEW and ACTIVITY. `<x-dashboard.section>` is the one new layout piece (title, description and an optional action button).
+- The layout is a one-column stack on small screens, two cards across from `sm`, three activity groups across from `md`, and four overview cards (three for Front Desk) with recent transactions beside the financial overview from `xl`.

@@ -1,5 +1,3 @@
-<x-spa.layout title="Dashboard" subtitle="Business overview">
-    <flux:callout icon="sparkles" heading="Welcome, {{ auth()->user()->name }}">
-        You are signed in as {{ auth()->user()->role->label() }}. Dashboard widgets will appear here.
-    </flux:callout>
+<x-spa.layout title="Dashboard" subtitle="What is happening at the spa today">
+    <livewire:dashboard.index />
 </x-spa.layout>
