@@ -112,3 +112,11 @@ Administrator only, repeated in each component's boot(). Front Desk has no acces
 - /reports (route name reports.index, Administrator only) has four tabs: Service & Income, Expenses, Salary and Financial Summary. The tab is kept in the page address (?report=).
 - Every report uses <x-reports.section> for its title, description, date basis and results. The date filters are shared by all four reports and sit above the results (Task 3).
 - The report definitions (label, title, description, date basis) live in `App\Livewire\Reports\Index::REPORTS`.
+
+## Built in Task 8: verification and optimization
+
+- `php artisan reports:verify [--from=YYYY-MM-DD --to=YYYY-MM-DD]` recomputes every report figure directly from the tables in PHP and compares it with what each report shows: income, services performed and commission, the three income breakdowns, expenses and salaries by both date bases, their category breakdowns and listings, and the financial summary. It also splits the period in two to check that nothing is counted twice, checks the indexes the reports rely on, and prints how long it took. With no dates it checks this month and last month. It only reads data.
+- Run `reports:verify` after deploying, after correcting any data directly, and before relying on a month's figures. Run `salary:verify`, `expenses:verify` and `timer:verify` too.
+- Added a composite index on service_transactions (payment_status, paid_at), because every income and commission query filters on both.
+- Every report adds amounts up in the database, paginates its lists and loads related records in one query, so the number of queries does not grow with the amount of data (tested with hundreds of records). Results are deliberately not cached, so a figure is never older than the records behind it.
+- Reports are read-only. Viewing them or verifying them changes no data.
