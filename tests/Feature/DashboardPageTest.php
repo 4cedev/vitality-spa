@@ -63,18 +63,18 @@ test('front desk sees the activity sections in order and no financial section', 
         ->assertDontSee('Financial overview');
 });
 
-test('the overview shows four cards to the administrator and three to front desk', function () {
+test('the overview shows four cards to the administrator and two to front desk', function () {
     $this->actingAs(dashAdmin())->get('/dashboard')
+        ->assertSee('Service income today')
         ->assertSee('Transactions today')
-        ->assertSee('Appointments today')
-        ->assertSee('Ready for payment')
-        ->assertSee('Income today');
+        ->assertSee('Services in progress')
+        ->assertSee('Paid expenses today');
 
     $this->actingAs(dashDesk())->get('/dashboard')
         ->assertSee('Transactions today')
-        ->assertSee('Appointments today')
-        ->assertSee('Ready for payment')
-        ->assertDontSee('Income today');
+        ->assertSee('Services in progress')
+        ->assertDontSee('Service income today')
+        ->assertDontSee('Paid expenses today');
 });
 
 test('the service activity section has its three groups', function () {
@@ -112,7 +112,7 @@ test('recent transactions link to the full transactions list for both roles', fu
 test('front desk is never given anything from the administrator sections', function () {
     $html = $this->actingAs(dashDesk())->get('/dashboard')->assertOk()->getContent();
 
-    foreach (['Financial overview', 'Income today', 'Paid salaries', 'Salary', 'Employees', 'Administration'] as $text) {
+    foreach (['Financial overview', 'Service income today', 'Paid expenses today', 'Paid salaries', 'Salary', 'Employees', 'Administration'] as $text) {
         expect($html)->not->toContain($text);
     }
 
@@ -175,6 +175,6 @@ test('the dashboard component only gives front desk the cards without money', fu
     $desk = Livewire::actingAs(dashDesk())->test(DashboardPage::class);
     $admin = Livewire::actingAs(dashAdmin())->test(DashboardPage::class);
 
-    expect($desk->viewData('cards')->keys()->all())->toBe(['transactions', 'appointments', 'ready'])
-        ->and($admin->viewData('cards')->keys()->all())->toBe(['transactions', 'appointments', 'ready', 'income']);
+    expect($desk->viewData('cards')->keys()->all())->toBe(['transactions', 'in_progress'])
+        ->and($admin->viewData('cards')->keys()->all())->toBe(['income', 'transactions', 'in_progress', 'expenses']);
 });

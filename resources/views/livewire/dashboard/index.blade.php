@@ -3,23 +3,26 @@
     $welcome = 'Welcome back, '.$user->name.' · '.now()->format('l, F j, Y');
 @endphp
 
-<div class="space-y-10">
+<div wire:poll.60s class="space-y-10">
     <div class="flex flex-wrap items-center gap-3">
         <flux:text>{{ $welcome }}</flux:text>
         <flux:badge size="sm">{{ $user->role->label() }}</flux:badge>
     </div>
 
     <x-dashboard.section title="Business overview" description="Today's activity at the spa.">
-        <div class="grid gap-4 sm:grid-cols-2 {{ $isAdmin ? 'xl:grid-cols-4' : 'xl:grid-cols-3' }}">
+        <div class="grid gap-4 sm:grid-cols-2 {{ $isAdmin ? 'xl:grid-cols-4' : '' }}">
             @foreach ($cards as $key => $card)
                 <div wire:key="overview-{{ $key }}" class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                     <div class="text-sm text-zinc-500">{{ $card['label'] }}</div>
-                    <div class="mt-1 text-2xl font-semibold text-zinc-400">—</div>
+                    <div class="mt-1 text-2xl font-semibold">{{ $card['value'] }}</div>
+                    <div class="mt-1 text-xs {{ $card['alert'] ? 'font-semibold text-red-600 dark:text-red-400' : 'text-zinc-500' }}">{{ $card['hint'] }}</div>
                 </div>
             @endforeach
         </div>
 
-        <flux:text class="mt-3 text-xs">Today's figures are added in the next step.</flux:text>
+        <flux:text class="mt-3 text-xs">
+            {{ $isAdmin ? 'Figures refresh every minute. Income and expenses are counted by the day they were paid.' : 'Figures refresh every minute.' }}
+        </flux:text>
     </x-dashboard.section>
 
     <x-dashboard.section title="Service activity" description="What is happening with services right now.">

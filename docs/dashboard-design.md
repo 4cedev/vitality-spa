@@ -39,3 +39,11 @@
 - Front Desk never receives the income card or the financial overview, they are not rendered at all. Recent transactions then use the full width.
 - The cards and activity groups are defined in the component constants OVERVIEW and ACTIVITY. `<x-dashboard.section>` is the one new layout piece (title, description and an optional action button).
 - The layout is a one-column stack on small screens, two cards across from `sm`, three activity groups across from `md`, and four overview cards (three for Front Desk) with recent transactions beside the financial overview from `xl`.
+
+## Built in Task 3: the overview cards
+
+- Four cards, in this order: Service income today (Administrator), Transactions today, Services in progress, Paid expenses today (Administrator). Front Desk gets only Transactions today and Services in progress, and the money figures are not rendered or even queried for them.
+- These replace the earlier placeholder cards Appointments today and Ready for payment, which are not built. They can be added later (Appointments would need an index on service_transactions.scheduled_at).
+- Service income today = net amount of paid transactions with paid_at today, the same figure as the Income report (a paid transaction holds only completed services, and cancelled ones are already excluded). Transactions today = transacted_at today, paid or not. Services in progress = service_status in_progress right now, with how many are past their expected time. Paid expenses today = paid expenses whose payment_date is today.
+- All figures come from `App\Support\DashboardStats`, which reuses IncomeReport and ExpenseReport. "Today" is worked out afresh on every render in the app timezone, so the cards roll over at midnight. The page refreshes itself every 60 seconds (wire:poll.60s).
+- No new tables or indexes were needed.
