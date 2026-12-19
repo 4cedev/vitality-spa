@@ -47,3 +47,11 @@
 - Service income today = net amount of paid transactions with paid_at today, the same figure as the Income report (a paid transaction holds only completed services, and cancelled ones are already excluded). Transactions today = transacted_at today, paid or not. Services in progress = service_status in_progress right now, with how many are past their expected time. Paid expenses today = paid expenses whose payment_date is today.
 - All figures come from `App\Support\DashboardStats`, which reuses IncomeReport and ExpenseReport. "Today" is worked out afresh on every render in the app timezone, so the cards roll over at midnight. The page refreshes itself every 60 seconds (wire:poll.60s).
 - No new tables or indexes were needed.
+
+## Built in Task 4: service activity
+
+- Three counts: Pending (pending services in unpaid transactions, the Session Timer's own list; the hint says how many still need an employee), In progress (same figure as the overview card, with how many are past their expected time) and Completed today (completed services whose ended_at is today, whether or not their transaction is paid). Cancelled services are in none of them.
+- A "Currently ongoing" list shows up to 8 services soonest to finish first (the Session Timer's order): service, employee, customer (with a link to the transaction), start time, saved duration and the Session Timer's own live countdown (`x-session-countdown`), so there is no second timer. More than 8 shows a link to the Session Timer.
+- Both roles see all of it, because none of it contains money.
+- The figures come from `DashboardStats::activity()`. The services in progress are loaded once and shared with the overview cards, and only the listed services are loaded in full.
+- Added an index on transaction_details (service_status, ended_at), in a migration that checks whether it already exists.
