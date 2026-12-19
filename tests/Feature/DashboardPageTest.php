@@ -82,11 +82,13 @@ test('the service activity section has its three groups', function () {
         $this->actingAs($user)->get('/dashboard')
             ->assertSee('Service activity')
             ->assertSee('Pending')
-            ->assertSee('Waiting to start')
+            ->assertSee('Nothing waiting to start')
             ->assertSee('In progress')
-            ->assertSee('Being performed now')
+            ->assertSee('None right now')
             ->assertSee('Completed today')
-            ->assertSee('Finished since midnight')
+            ->assertSee('None finished yet today')
+            ->assertSee('Currently ongoing')
+            ->assertSee('No services are in progress right now.')
             ->assertSee(route('sessions.index'), false);
     }
 });

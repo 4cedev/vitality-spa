@@ -16,13 +16,6 @@ class Index extends Component
         'expenses' => ['label' => 'Paid expenses today', 'admin_only' => true],
     ];
 
-    // The three groups of the service activity section (filled in a later step).
-    public const ACTIVITY = [
-        'pending' => ['label' => 'Pending', 'hint' => 'Waiting to start'],
-        'in_progress' => ['label' => 'In progress', 'hint' => 'Being performed now'],
-        'completed' => ['label' => 'Completed today', 'hint' => 'Finished since midnight'],
-    ];
-
     // Open to any signed-in staff member (Administrator and Front Desk).
     public function boot(): void
     {
@@ -35,7 +28,7 @@ class Index extends Component
     }
 
     /**
-     * The value and the short explanation shown on one card.
+     * The value and the short explanation shown on one overview card.
      *
      * @param  array<string, int>  $figures
      * @return array{value: string, hint: string, alert: bool}
@@ -72,12 +65,50 @@ class Index extends Component
         };
     }
 
+    /**
+     * The three counts of the service activity section.
+     *
+     * @param  array<string, mixed>  $activity
+     * @return array<string, array{label: string, value: string, hint: string, alert: bool}>
+     */
+    private function activityCards(array $activity): array
+    {
+        $needEmployee = $activity['pending_unassigned'];
+
+        return [
+            'pending' => [
+                'label' => 'Pending',
+                'value' => (string) $activity['pending'],
+                'hint' => $needEmployee > 0
+                    ? $needEmployee.' '.($needEmployee === 1 ? 'needs' : 'need').' an employee'
+                    : ($activity['pending'] === 0 ? 'Nothing waiting to start' : 'Waiting to start'),
+                'alert' => $needEmployee > 0,
+            ],
+            'in_progress' => [
+                'label' => 'In progress',
+                'value' => (string) $activity['in_progress'],
+                'hint' => $activity['overdue'] > 0
+                    ? $activity['overdue'].' past expected time'
+                    : ($activity['in_progress'] === 0 ? 'None right now' : 'Being performed now'),
+                'alert' => $activity['overdue'] > 0,
+            ],
+            'completed' => [
+                'label' => 'Completed today',
+                'value' => (string) $activity['completed_today'],
+                'hint' => $activity['completed_today'] === 0 ? 'None finished yet today' : 'Finished since midnight',
+                'alert' => false,
+            ],
+        ];
+    }
+
     public function render()
     {
         $isAdmin = auth()->user()->isAdmin();
 
-        // Today is worked out afresh on every render, so the cards roll over at midnight.
-        $figures = (new DashboardStats)->overview($isAdmin);
+        // Today is worked out afresh on every render, so everything rolls over at midnight.
+        $stats = new DashboardStats;
+        $figures = $stats->overview($isAdmin);
+        $activity = $stats->activity();
 
         $cards = collect(self::OVERVIEW)
             // Front Desk is never given the cards that carry money totals.
@@ -87,6 +118,11 @@ class Index extends Component
         return view('livewire.dashboard.index', [
             'isAdmin' => $isAdmin,
             'cards' => $cards,
+            'activityCards' => $this->activityCards($activity),
+            'ongoing' => $activity['ongoing'],
+            'ongoingMore' => $activity['ongoing_more'],
+            'ongoingTotal' => $activity['in_progress'],
+            'now' => now(),
         ]);
     }
 }
