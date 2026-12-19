@@ -55,3 +55,10 @@
 - Both roles see all of it, because none of it contains money.
 - The figures come from `DashboardStats::activity()`. The services in progress are loaded once and shared with the overview cards, and only the listed services are loaded in full.
 - Added an index on transaction_details (service_status, ended_at), in a migration that checks whether it already exists.
+
+## Built in Task 5: recent transactions
+
+- A table of the latest 10 transactions, newest first by transacted_at then id (the Transactions list order). Columns: Transaction ID (a link), customer, date recorded, number of customers, net amount, payment status badge, and an Open button to the existing transaction page. An empty database shows a message and a New transaction button.
+- Unpaid rows carry the Transactions list's note (No services yet, N services not finished, All services cancelled, Ready for payment). Paid rows carry none.
+- Both roles see this table including net amounts: Front Desk already sees these amounts on the Transactions list. Totals (income, expenses, the financial overview) stay Administrator only.
+- `DashboardStats::recentTransactions()` loads only the columns the table needs plus the counts for the note, in one query. No new index was needed.

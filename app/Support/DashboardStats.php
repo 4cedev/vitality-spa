@@ -20,6 +20,8 @@ final class DashboardStats
 {
     // How many ongoing services the dashboard lists. The Session Timer shows all of them.
     public const ONGOING_LIMIT = 8;
+    // How many recent transactions the dashboard lists. The Transactions page shows them all.
+    public const RECENT_LIMIT = 10;
 
     private ?Collection $running = null;
 
@@ -146,5 +148,26 @@ final class DashboardStats
             'ongoing' => collect($ids)->map(fn ($id) => $loaded->get($id))->filter()->values(),
             'ongoing_more' => max(0, $running->count() - self::ONGOING_LIMIT),
         ];
+    }
+
+    /**
+     * The latest transactions, newest first by the date they were recorded, then by ID (the
+     * same order as the Transactions list). Only the columns the table needs are loaded, and
+     * each transaction's services are counted in the same query for the "what is holding it
+     * up" note.
+     */
+    public function recentTransactions(): Collection
+    {
+        return ServiceTransaction::query()
+            ->select(['id', 'transaction_id', 'primary_customer_name', 'transacted_at', 'number_of_customers', 'net_amount', 'payment_status'])
+            ->withCount([
+                'details',
+                'details as completed_count' => fn ($query) => $query->where('service_status', ServiceStatus::Completed->value),
+                'details as open_count' => fn ($query) => $query->whereIn('service_status', [ServiceStatus::Pending->value, ServiceStatus::InProgress->value]),
+            ])
+            ->orderByDesc('transacted_at')
+            ->orderByDesc('id')
+            ->limit(self::RECENT_LIMIT)
+            ->get();
     }
 }

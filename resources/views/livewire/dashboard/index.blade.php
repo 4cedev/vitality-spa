@@ -120,9 +120,68 @@
                     <flux:button size="sm" icon="clipboard-document-list" :href="route('transactions.index')">View all transactions</flux:button>
                 </x-slot>
 
-                <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-600">
-                    <flux:text>The latest transactions are listed here in a later step.</flux:text>
-                </div>
+                @if ($recent->isEmpty())
+                    <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-600">
+                        <flux:icon name="clipboard-document-list" class="mx-auto mb-3 size-10 text-zinc-400" />
+                        <flux:text>No transactions have been recorded yet.</flux:text>
+                        <flux:button variant="primary" icon="plus" class="mt-4" :href="route('transactions.create')">New transaction</flux:button>
+                    </div>
+                @else
+                    <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
+                        <table class="w-full text-sm">
+                            <thead class="bg-zinc-50 text-left text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+                                <tr>
+                                    <th class="px-4 py-3 font-medium">Transaction ID</th>
+                                    <th class="px-4 py-3 font-medium">Customer</th>
+                                    <th class="px-4 py-3 font-medium">Date</th>
+                                    <th class="px-4 py-3 text-right font-medium">Customers</th>
+                                    <th class="px-4 py-3 text-right font-medium">Net amount</th>
+                                    <th class="px-4 py-3 font-medium">Payment</th>
+                                    <th class="px-4 py-3 text-right font-medium">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($recent as $transaction)
+                                    @php
+                                        $paid = $transaction->payment_status === \App\Enums\PaymentStatus::Paid;
+
+                                        // What is holding an unpaid transaction up, at a glance.
+                                        $note = $paid ? null : match (true) {
+                                            $transaction->details_count === 0 => 'No services yet',
+                                            $transaction->open_count > 0 => $transaction->open_count.' '.Str::plural('service', $transaction->open_count).' not finished',
+                                            $transaction->completed_count === 0 => 'All services cancelled',
+                                            default => 'Ready for payment',
+                                        };
+                                    @endphp
+
+                                    <tr wire:key="recent-{{ $transaction->id }}" class="border-t border-zinc-200 dark:border-zinc-700">
+                                        <td class="px-4 py-3">
+                                            <a href="{{ route('transactions.show', $transaction) }}" class="font-medium underline">{{ $transaction->transaction_id }}</a>
+                                        </td>
+                                        <td class="px-4 py-3">{{ $transaction->primary_customer_name }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3">
+                                            {{ $transaction->transacted_at->format('M j, Y') }}
+                                            <div class="text-xs text-zinc-500">{{ $transaction->transacted_at->format('g:i A') }}</div>
+                                        </td>
+                                        <td class="px-4 py-3 text-right">{{ $transaction->number_of_customers }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 text-right font-medium">₱{{ number_format($transaction->net_amount, 2) }}</td>
+                                        <td class="px-4 py-3">
+                                            <flux:badge :color="$paid ? 'green' : 'amber'">{{ $transaction->payment_status->label() }}</flux:badge>
+                                            @if ($note)
+                                                <div class="mt-1 text-xs text-zinc-500">{{ $note }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex justify-end">
+                                                <flux:button size="sm" icon="eye" :href="route('transactions.show', $transaction)">Open</flux:button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </x-dashboard.section>
         </div>
 

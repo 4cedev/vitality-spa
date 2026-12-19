@@ -261,14 +261,14 @@ test('money is shown with the peso sign, thousands separators and two decimals',
     $page = ovwPage()->assertSee('₱1,234,567.50')->assertSee('₱98,765.40');
 });
 
-test('front desk sees only the two operational cards and never the money', function () {
+test('front desk sees only the two operational cards and never the income or expense totals', function () {
     $desk = User::factory()->frontDesk()->create();
     ovwPaid('2026-12-16 09:00:00', 1234);
     ovwExpense('2026-12-16', 777, '2026-12-16');
 
     $html = $this->actingAs($desk)->get('/dashboard')->assertOk()->getContent();
 
-    foreach (['1,234.00', '777.00', 'Service income today', 'Paid expenses today'] as $text) {
+    foreach (['777.00', 'Service income today', 'Paid expenses today', 'Financial overview'] as $text) {
         expect($html)->not->toContain($text);
     }
 

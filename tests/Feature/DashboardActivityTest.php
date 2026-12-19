@@ -304,7 +304,7 @@ test('only the first eight ongoing services are listed, and the page says so', f
     actPage()->assertDontSee('Showing the first');
 });
 
-test('front desk sees the same activity and no money', function () {
+test('front desk sees the same activity and no totals', function () {
     $desk = User::factory()->frontDesk()->create();
     $transaction = actTransaction();
     actLine($transaction, ServiceStatus::Pending);
@@ -320,7 +320,10 @@ test('front desk sees the same activity and no money', function () {
 
     $html = $this->actingAs($desk)->get('/dashboard')->assertOk()->getContent();
 
-    expect($html)->toContain('Currently ongoing')->and($html)->not->toContain('₱');
+    expect($html)->toContain('Currently ongoing')
+        ->and($html)->not->toContain('Service income today')
+        ->and($html)->not->toContain('Paid expenses today')
+        ->and($html)->not->toContain('Financial overview');
 });
 
 test('the activity updates when the underlying services change', function () {

@@ -120,6 +120,7 @@ class Index extends Component
             'cards' => $cards,
             'activityCards' => $this->activityCards($activity),
             'ongoing' => $activity['ongoing'],
+            'recent' => $stats->recentTransactions(),
             'ongoingMore' => $activity['ongoing_more'],
             'ongoingTotal' => $activity['in_progress'],
             'now' => now(),
