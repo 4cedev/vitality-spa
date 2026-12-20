@@ -5,6 +5,8 @@ namespace App\Livewire\Dashboard;
 use App\Support\DashboardStats;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use App\Support\FinancialSummary;
+use Livewire\Attributes\Url;
 
 class Index extends Component
 {
@@ -20,6 +22,17 @@ class Index extends Component
     public function boot(): void
     {
         abort_unless(auth()->check(), 403);
+    }
+
+    // The financial overview covers one day (default) or the month so far.
+    #[Url(as: 'finance', except: 'today')]
+    public string $financePeriod = 'today';
+
+    public function setFinancePeriod(string $period): void
+    {
+        if (in_array($period, ['today', 'month'], true)) {
+            $this->financePeriod = $period;
+        }
     }
 
     private static function peso(int $cents): string
@@ -121,9 +134,32 @@ class Index extends Component
             'activityCards' => $this->activityCards($activity),
             'ongoing' => $activity['ongoing'],
             'recent' => $stats->recentTransactions(),
+            'finance' => $isAdmin ? $this->financialOverview($stats) : null,
             'ongoingMore' => $activity['ongoing_more'],
             'ongoingTotal' => $activity['in_progress'],
             'now' => now(),
         ]);
+    }
+
+    /**
+     * The cash overview for the chosen period. Only the Administrator gets it, so for
+     * Front Desk none of these queries run.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function financialOverview(DashboardStats $stats): ?array
+    {
+        $period = $this->financePeriod === 'month' ? 'month' : 'today';
+        $range = $stats->financialPeriod($period);
+
+        $summary = new FinancialSummary($range);
+
+        return [
+            'period' => $period,
+            'label' => $period === 'month' ? $range->preset === 'this_month' ? now()->format('F Y') : $range->label() : now()->format('l, F j, Y'),
+            'range' => $range,
+            'figures' => $summary->figures(),
+            'notCounted' => $summary->notCounted(),
+        ];
     }
 }

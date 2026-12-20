@@ -170,4 +170,12 @@ final class DashboardStats
             ->limit(self::RECENT_LIMIT)
             ->get();
     }
+
+    /**
+     * The period of the financial overview: just today, or the whole month so far.
+     */
+    public function financialPeriod(string $period): ReportRange
+    {
+        return ReportRange::resolve($period === 'month' ? 'this_month' : 'today', today: $this->now);
+    }
 }

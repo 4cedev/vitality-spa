@@ -95,11 +95,12 @@ test('the service activity section has its three groups', function () {
 
 test('the financial overview lists its four figures and links to the reports', function () {
     $this->actingAs(dashAdmin())->get('/dashboard')
+        ->assertSee('Financial overview')
         ->assertSee('Service income')
         ->assertSee('Paid expenses')
         ->assertSee('Paid salaries')
-        ->assertSee('Financial balance')
-        ->assertSee(route('reports.index', ['report' => 'summary']), false);
+        ->assertSee('Cash balance')
+        ->assertSee(e(route('reports.index', ['report' => 'summary', 'preset' => 'today'])), false);
 });
 
 test('recent transactions link to the full transactions list for both roles', function () {
@@ -114,7 +115,7 @@ test('recent transactions link to the full transactions list for both roles', fu
 test('front desk is never given anything from the administrator sections', function () {
     $html = $this->actingAs(dashDesk())->get('/dashboard')->assertOk()->getContent();
 
-    foreach (['Financial overview', 'Service income today', 'Paid expenses today', 'Paid salaries', 'Salary', 'Employees', 'Administration'] as $text) {
+    foreach (['Financial overview', 'Service income today', 'Paid expenses today', 'Paid salaries', 'Cash balance', 'Salary', 'Employees', 'Administration'] as $text) {
         expect($html)->not->toContain($text);
     }
 

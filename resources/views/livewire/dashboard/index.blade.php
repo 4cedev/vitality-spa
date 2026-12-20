@@ -185,21 +185,69 @@
             </x-dashboard.section>
         </div>
 
-        @if ($isAdmin)
+        @if ($isAdmin && $finance)
+            @php
+                $figures = $finance['figures'];
+                $notCounted = $finance['notCounted'];
+                $month = $finance['period'] === 'month';
+                $peso = fn (int $cents) => '₱'.number_format($cents / 100, 2);
+                $n = fn (int $count, string $word) => $count.' '.Str::plural($word, $count);
+                $balance = ($figures['balance'] < 0 ? '− ' : '').$peso(abs($figures['balance']));
+            @endphp
+
             <div>
-                <x-dashboard.section title="Financial overview" description="This month, as money actually received and paid out.">
+                <x-dashboard.section title="Financial overview" :description="$finance['label']">
                     <x-slot name="action">
-                        <flux:button size="sm" icon="chart-bar" :href="route('reports.index', ['report' => 'summary'])">Open financial summary</flux:button>
+                        <flux:button size="sm" icon="chart-bar"
+                            :href="route('reports.index', $month ? ['report' => 'summary', 'preset' => 'this_month'] : ['report' => 'summary', 'preset' => 'today'])">Open financial summary</flux:button>
                     </x-slot>
 
+                    <div class="mb-3 flex flex-wrap gap-2">
+                        <flux:button size="sm" :variant="! $month ? 'primary' : 'filled'" wire:click="setFinancePeriod('today')">Today</flux:button>
+                        <flux:button size="sm" :variant="$month ? 'primary' : 'filled'" wire:click="setFinancePeriod('month')">This month</flux:button>
+                    </div>
+
                     <dl class="space-y-3 rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-700">
-                        @foreach (['Service income', 'Paid expenses', 'Paid salaries', 'Financial balance'] as $label)
-                            <div class="flex justify-between gap-4">
-                                <dt class="text-zinc-500">{{ $label }}</dt>
-                                <dd class="font-semibold text-zinc-400">—</dd>
-                            </div>
-                        @endforeach
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-zinc-500">Service income <span class="text-xs">({{ $n($figures['income_count'], 'paid transaction') }})</span></dt>
+                            <dd class="font-semibold">{{ $peso($figures['income']) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-zinc-500">Paid expenses <span class="text-xs">({{ $n($figures['expenses_count'], 'expense') }})</span></dt>
+                            <dd class="font-semibold">− {{ $peso($figures['expenses']) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-zinc-500">Paid salaries <span class="text-xs">({{ $n($figures['salaries_count'], 'salary record') }})</span></dt>
+                            <dd class="font-semibold">− {{ $peso($figures['salaries']) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 border-t border-zinc-200 pt-3 text-base dark:border-zinc-700">
+                            <dt class="font-semibold">Cash balance</dt>
+                            <dd class="font-semibold {{ $figures['balance'] < 0 ? 'text-red-600 dark:text-red-400' : '' }}">{{ $balance }}</dd>
+                        </div>
                     </dl>
+
+                    @if ($figures['balance'] < 0)
+                        <flux:text class="mt-2 text-xs">Shortfall: more paid out than received in this period.</flux:text>
+                    @endif
+
+                    <flux:text class="mt-3 text-xs">
+                        This is a cash balance: money actually received from services, less expenses and salaries actually paid in this period.
+                        It is not the spa's accounting net profit.
+                    </flux:text>
+
+                    @if ($notCounted['unpaid_expenses']['count'] > 0 || $notCounted['unpaid_salaries']['count'] > 0)
+                        <div class="mt-4 space-y-1 text-xs text-zinc-500">
+                            <div class="font-medium">Not paid yet, so not counted above:</div>
+
+                            @if ($notCounted['unpaid_expenses']['count'] > 0)
+                                <div>{{ $peso($notCounted['unpaid_expenses']['cents']) }} in {{ $n($notCounted['unpaid_expenses']['count'], 'unpaid expense') }} spent in this period</div>
+                            @endif
+
+                            @if ($notCounted['unpaid_salaries']['count'] > 0)
+                                <div>{{ $peso($notCounted['unpaid_salaries']['cents']) }} in {{ $n($notCounted['unpaid_salaries']['count'], 'unpaid salary record') }} for pay periods in this period</div>
+                            @endif
+                        </div>
+                    @endif
                 </x-dashboard.section>
             </div>
         @endif

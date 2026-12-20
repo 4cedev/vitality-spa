@@ -62,3 +62,12 @@
 - Unpaid rows carry the Transactions list's note (No services yet, N services not finished, All services cancelled, Ready for payment). Paid rows carry none.
 - Both roles see this table including net amounts: Front Desk already sees these amounts on the Transactions list. Totals (income, expenses, the financial overview) stay Administrator only.
 - `DashboardStats::recentTransactions()` loads only the columns the table needs plus the counts for the note, in one query. No new index was needed.
+
+## Built in Task 6: financial overview
+
+- The Financial overview (Administrator only, not rendered and not queried for Front Desk) shows Service income, Paid expenses, Paid salaries and the Cash balance for one period: today by default, or the month so far (two buttons, kept in the page address as ?finance=month). The header says which period it covers.
+- The balance is income - paid expenses - paid salaries and can be negative, shown with a minus sign and "Shortfall: more paid out than received in this period." It is labelled "Cash balance" and a permanent note says it is money actually received and paid out, not the spa's accounting net profit. It is never called profit.
+- The figures come from `App\Support\FinancialSummary`, the same plain calculation class the Reports Financial Summary uses. The Dashboard does not use the Reports interface, and a test proves the two always agree. Income counts paid transactions by paid_at, expenses by payment_date, salaries by payment_date. Commission is part of salary and is never deducted again.
+- Unpaid expenses (spent in the period) and unpaid salary records (pay period in the period) are listed for information and are never in the balance. Nothing is counted twice, because each row has a single payment date.
+- A link opens the Reports Financial Summary on the matching period.
+- This replaces the earlier idea of showing only this month. The day is the default and the month is one click away.
