@@ -7,6 +7,7 @@
         "dev": "vp dev"
     },
     "dependencies": {
+        "@fontsource-variable/inter": "^6.0.1",
         "@tailwindcss/vite": "^4.1.11",
         "apexcharts": "^8.9.1",
         "concurrently": "^10.0.3",
