@@ -4,7 +4,7 @@
     $nowMs = $now->getTimestamp() * 1000;
 @endphp
 
-<div wire:poll.60s class="space-y-10">
+<div wire:poll.60s.visible class="space-y-10">
     <div class="flex flex-wrap items-center gap-3">
         <flux:text>{{ $welcome }}</flux:text>
         <flux:badge size="sm">{{ $user->role->label() }}</flux:badge>
