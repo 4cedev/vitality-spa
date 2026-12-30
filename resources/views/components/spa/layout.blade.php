@@ -1,13 +1,14 @@
 @props(['title' => null, 'subtitle' => null])
 
 @php
-    $isAdmin = auth()->user()->isAdmin();
+    $user = auth()->user();
+    $isAdmin = $user->isAdmin();
 
     // [label, icon, route name, admin only?]
     $menu = [
         'Operations' => [
             ['Dashboard', 'home', 'dashboard', false],
-            ['Transactions', 'clipboard-document-list', 'transactions.index', false],
+            ['Transactions', 'document-text', 'transactions.index', false],
             ['Session Timer', 'clock', 'sessions.index', false],
         ],
         'Records' => [
@@ -16,14 +17,16 @@
             ['Employees', 'users', 'employees.index', true],
         ],
         'Finance' => [
-            ['Expenses', 'wallet', 'expenses.index', false],
+            ['Expenses', 'credit-card', 'expenses.index', false],
             ['Salary', 'banknotes', 'salaries.index', true],
             ['Reports', 'chart-bar', 'reports.index', true],
         ],
         'Administration' => [
-            ['Users', 'user-group', 'users.index', true],
+            ['Users', 'user', 'users.index', true],
         ],
     ];
+
+    $initials = Str::of($user->name)->explode(' ')->filter()->map(fn ($part) => Str::substr($part, 0, 1))->take(2)->implode('');
 @endphp
 
 <!DOCTYPE html>
@@ -35,53 +38,95 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @fluxAppearance
 </head>
-<body class="min-h-screen bg-white dark:bg-zinc-800">
+<body class="min-h-screen bg-canvas dark:bg-zinc-900">
 
-    <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
-        <flux:sidebar.header>
-            <flux:sidebar.brand href="{{ route('dashboard') }}" name="Vitality Spa" />
-            <flux:sidebar.collapse class="lg:hidden" />
-        </flux:sidebar.header>
+    <flux:sidebar sticky collapsible="mobile" class="border-e-0! bg-brand! dark:bg-[#3b0906]!">
+        <flux:sidebar.collapse class="absolute end-2 top-2 text-white lg:hidden" />
 
-        <flux:sidebar.nav>
+        <a href="{{ route('dashboard') }}" class="mx-auto mt-2 block" aria-label="Vitality Spa Butuan, go to the Dashboard">
+            <img src="{{ asset('images/logo.png') }}" alt="Vitality Spa Butuan" class="h-15 w-15">
+        </a>
+
+        <div class="mx-1 mt-3 border-t border-gold/70"></div>
+
+        <nav class="mt-1 flex-1 space-y-3 overflow-y-auto" aria-label="Main menu">
             @foreach ($menu as $group => $items)
                 @continue(! $isAdmin && collect($items)->every(fn ($item) => $item[3]))
-                <flux:sidebar.group :heading="$group" class="grid">
-                    @foreach ($items as [$label, $icon, $route, $adminOnly])
-                        @continue($adminOnly && ! $isAdmin)
 
-                        @php $exists = Route::has($route); @endphp
+                <div>
+                    <div class="px-2 pb-2 text-sm font-medium text-white/90">{{ $group }}</div>
 
-                        <flux:sidebar.item
-                            :icon="$icon"
-                            :href="$exists ? route($route) : '#'"
-                            :current="$exists && request()->routeIs($route, Str::before($route, '.').'.*')"
-                            :badge="$exists ? null : 'Soon'"
-                        >
-                            {{ $label }}
-                        </flux:sidebar.item>
-                    @endforeach
-                </flux:sidebar.group>
+                    <div class="space-y-1">
+                        @foreach ($items as [$label, $icon, $route, $adminOnly])
+                            @continue($adminOnly && ! $isAdmin)
+
+                            @php
+                                $exists = Route::has($route);
+                                $current = $exists && request()->routeIs($route, Str::before($route, '.').'.*');
+                            @endphp
+
+                            <a href="{{ $exists ? route($route) : '#' }}"
+                                @if ($current) aria-current="page" @endif
+                                @class([
+                                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white transition',
+                                    'bg-brand-active' => $current,
+                                    'hover:bg-white/10' => ! $current,
+                                ])>
+                                <flux:icon :name="$icon" class="size-4 shrink-0" />
+                                <span>{{ $label }}</span>
+
+                                @unless ($exists)
+                                    <span class="ml-auto rounded-md bg-white/15 px-1.5 py-0.5 text-xs font-medium">Soon</span>
+                                @endunless
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
             @endforeach
-        </flux:sidebar.nav>
+        </nav>
 
-        <flux:spacer />
+        <div class="mt-4 space-y-3 border-t border-gold/70 pt-4">
+            @php
+                $settingsRoute = collect(['profile.edit', 'settings.profile'])->first(fn ($name) => Route::has($name));
+                $card = 'flex items-center gap-3 rounded-lg border border-white/70 px-3 py-2 text-white';
+            @endphp
 
-        <x-spa.user-menu />
+            <{{ $settingsRoute ? 'a href='.route($settingsRoute) : 'div' }} class="{{ $card }} {{ $settingsRoute ? 'transition hover:bg-white/10' : '' }}">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-bold text-brand">{{ $initials }}</span>
+
+                <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-semibold">{{ $user->name }}</span>
+                    <span class="block truncate text-xs text-white/70">{{ $user->role->label() }}</span>
+                </span>
+
+                @if ($settingsRoute)
+                    <flux:icon name="cog-6-tooth" class="size-5 shrink-0 text-white/80" />
+                @endif
+            </{{ $settingsRoute ? 'a' : 'div' }}>
+
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-2 py-1 text-sm font-semibold text-white transition hover:bg-white/10">
+                    <flux:icon name="arrow-right-start-on-rectangle" class="size-5 shrink-0" />
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
     </flux:sidebar>
 
     {{-- Mobile top bar --}}
-    <flux:header class="lg:hidden">
-        <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+    <flux:header class="border-b-0! bg-brand! lg:hidden">
+        <flux:sidebar.toggle class="text-white lg:hidden" icon="bars-2" inset="left" />
         <flux:spacer />
-        <span class="text-sm font-medium">{{ $title }}</span>
+        <span class="text-sm font-semibold text-white">{{ $title }}</span>
     </flux:header>
 
     <flux:main>
         <div class="mb-6">
-            <flux:heading size="xl" level="1">{{ $title }}</flux:heading>
+            <h1 class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ $title }}</h1>
+
             @if ($subtitle)
-                <flux:subheading>{{ $subtitle }}</flux:subheading>
+                <p class="mt-1 text-zinc-800 dark:text-zinc-300">{{ $subtitle }}</p>
             @endif
         </div>
 
