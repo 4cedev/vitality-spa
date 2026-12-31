@@ -70,6 +70,21 @@ php artisan spa:create-owner
 
 `spa:create-owner` asks for a name, email and password for the first Administrator account.
 
+## Optional: load demo data
+
+To see the system with sample entries (transactions, expenses, salaries and more), run this once on an empty database:
+
+```bash
+php artisan db:seed --class=DemoDataSeeder
+```
+
+This adds sample services, employees, transactions, expenses and salary records, and a Front Desk account:
+
+- Email: `frontdesk@demo.test`
+- Password: `Demo@12345`
+
+The demo data only works on an empty database and is blocked in production. Do not use it on real data.
+
 ## Running the application
 
 ```bash
